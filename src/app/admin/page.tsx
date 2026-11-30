@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { BookOpen, Folder, ChevronRight, LayoutDashboard } from 'lucide-react';
+import { BookOpen, Folder, ChevronRight, LayoutDashboard, LogOut, MessageSquare } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useAdminAuth } from './AdminGate';
 
 const cardVariants = {
   hidden: { y: 20, opacity: 0 },
@@ -18,6 +19,8 @@ const cardVariants = {
 };
 
 export default function AdminDashboard() {
+  const { logout } = useAdminAuth();
+
   const adminItems = [
     {
       title: 'إدارة الفئات',
@@ -34,6 +37,14 @@ export default function AdminDashboard() {
       href: '/admin/books',
       color: 'from-purple-500 to-purple-600',
       bg: 'bg-purple-50 dark:bg-purple-900/20'
+    },
+    {
+      title: 'رسايل الـAI',
+      description: 'متابعة محادثات المساعد الذكي وحذف الجلسات',
+      icon: MessageSquare,
+      href: '/admin/ai-chat',
+      color: 'from-emerald-500 to-teal-600',
+      bg: 'bg-emerald-50 dark:bg-emerald-900/20'
     }
   ];
 
@@ -46,11 +57,20 @@ export default function AdminDashboard() {
           transition={{ duration: 0.6 }}
           className="mb-12"
         >
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center">
-              <LayoutDashboard className="text-white" size={24} />
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center">
+                <LayoutDashboard className="text-white" size={24} />
+              </div>
+              <h1 className="text-3xl font-bold text-slate-900 dark:text-white">لوحة التحكم</h1>
             </div>
-            <h1 className="text-3xl font-bold text-slate-900 dark:text-white">لوحة التحكم</h1>
+            <button
+              onClick={logout}
+              className="flex items-center gap-2 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/40 text-red-600 dark:text-red-400 px-4 py-2 rounded-xl transition-colors"
+            >
+              <LogOut size={16} />
+              خروج
+            </button>
           </div>
           <p className="text-lg text-slate-600 dark:text-slate-400">
             إدارة الفئات والكتب في مكتبتك الرقمية

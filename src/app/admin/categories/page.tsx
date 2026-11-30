@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import { Plus, Edit, Trash2, Save, X } from 'lucide-react';
+import { adminFetch } from '@/lib/adminApi';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://portfolio-api-production-452b.up.railway.app/api';
 
@@ -24,7 +25,7 @@ export default function CategoriesAdmin() {
   const fetchCategories = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await fetch(`${API_BASE_URL}/categories`);
+      const response = await adminFetch(`${API_BASE_URL}/categories`);
       if (!response.ok) throw new Error('Failed to fetch categories');
       const data = await response.json();
       setCategories(data);
@@ -47,7 +48,7 @@ export default function CategoriesAdmin() {
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const response = await fetch(`${API_BASE_URL}/categories`, {
+      const response = await adminFetch(`${API_BASE_URL}/categories`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(addForm),
@@ -75,7 +76,7 @@ export default function CategoriesAdmin() {
     e.preventDefault();
     if (!editingId) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/categories/${editingId}`, {
+      const response = await adminFetch(`${API_BASE_URL}/categories/${editingId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(editForm),
@@ -96,7 +97,7 @@ export default function CategoriesAdmin() {
   const handleDelete = async (id: string) => {
     if (!confirm('هل أنت متأكد من حذف هذه الفئة؟')) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/categories/${id}`, {
+      const response = await adminFetch(`${API_BASE_URL}/categories/${id}`, {
         method: 'DELETE',
       });
       if (!response.ok) {

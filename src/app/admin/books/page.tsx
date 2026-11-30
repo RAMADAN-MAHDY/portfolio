@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import { Plus, Edit, Trash2, Save, X, Upload, FileText, BookOpen } from 'lucide-react';
+import { adminFetch } from '@/lib/adminApi';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://portfolio-api-production-452b.up.railway.app/api';
 
@@ -54,7 +55,7 @@ export default function BooksAdmin() {
   const fetchBooks = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await fetch(`${API_BASE_URL}/pdfs?page=${currentPage}&limit=10`);
+      const response = await adminFetch(`${API_BASE_URL}/pdfs?page=${currentPage}&limit=10`);
       if (!response.ok) throw new Error('Failed to fetch books');
       const data = await response.json();
       setBooks(data.files || []);
@@ -68,7 +69,7 @@ export default function BooksAdmin() {
 
   const fetchCategories = useCallback(async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/categories`);
+      const response = await adminFetch(`${API_BASE_URL}/categories`);
       if (!response.ok) throw new Error('Failed to fetch categories');
       const data = await response.json();
       setCategories(data);
@@ -99,7 +100,7 @@ export default function BooksAdmin() {
       formData.append('author', addForm.author);
       formData.append('isPublished', addForm.isPublished);
 
-      const response = await fetch(`${API_BASE_URL}/pdfs`, {
+      const response = await adminFetch(`${API_BASE_URL}/pdfs`, {
         method: 'POST',
         body: formData,
       });
@@ -149,7 +150,7 @@ export default function BooksAdmin() {
       formData.append('author', editForm.author);
       formData.append('isPublished', editForm.isPublished);
 
-      const response = await fetch(`${API_BASE_URL}/pdfs/${editingId}`, {
+      const response = await adminFetch(`${API_BASE_URL}/pdfs/${editingId}`, {
         method: 'PUT',
         body: formData,
       });
@@ -169,7 +170,7 @@ export default function BooksAdmin() {
   const handleDelete = async (id: string) => {
     if (!confirm('هل أنت متأكد من حذف هذا الكتاب؟')) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/pdfs/${id}`, {
+      const response = await adminFetch(`${API_BASE_URL}/pdfs/${id}`, {
         method: 'DELETE',
       });
       if (!response.ok) {
