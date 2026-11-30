@@ -1,7 +1,9 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Eye, EyeOff, Loader2, Lock } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { ArrowRight, Eye, EyeOff, Loader2, Lock } from 'lucide-react';
 import {
   clearAdminPassword,
   getAdminPassword,
@@ -22,6 +24,25 @@ const AdminAuthContext = createContext<AdminAuthValue>({
 // أي صفحة تحت /admin تقدر تقرأ الباسورد أو تعمل خروج من هنا
 export function useAdminAuth() {
   return useContext(AdminAuthContext);
+}
+
+// زرار رجوع ثابت تحت الناف بار: من أي صفحة أدمن للوحة التحكم، ومن اللوحة للموقع
+function AdminBackLink() {
+  const pathname = usePathname() || '/admin';
+  const isDashboard = pathname.replace(/\/+$/, '') === '/admin';
+  const href = isDashboard ? '/' : '/admin';
+  const label = isDashboard ? 'رجوع للموقع' : 'رجوع';
+
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      className="fixed top-[80px] right-3 sm:right-6 z-[1500] inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-100 shadow-lg backdrop-blur transition-colors hover:bg-white dark:hover:bg-slate-700"
+    >
+      <ArrowRight size={18} />
+      <span>{label}</span>
+    </Link>
+  );
 }
 
 export default function AdminGate({ children }: { children: ReactNode }) {
@@ -157,6 +178,7 @@ export default function AdminGate({ children }: { children: ReactNode }) {
 
   return (
     <AdminAuthContext.Provider value={{ password, logout }}>
+      <AdminBackLink />
       {children}
     </AdminAuthContext.Provider>
   );
