@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Bot,
@@ -68,6 +68,7 @@ export default function AdminAiChatPage() {
   const [messagesError, setMessagesError] = useState('');
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   const loadSessions = useCallback(async (targetPage: number) => {
     setLoadingSessions(true);
@@ -96,6 +97,13 @@ export default function AdminAiChatPage() {
   useEffect(() => {
     loadSessions(page);
   }, [loadSessions, page]);
+
+  // أول ما جلسة تتفتح، ننزل على آخر رسالة من غير ما المستخدم يعمل سكرول
+  useEffect(() => {
+    if (loadingMessages || !activeSession) return;
+    const target = messagesEndRef.current;
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages, loadingMessages, activeSession]);
 
   const openSession = async (session: AiSession) => {
     setActiveSession(session);
@@ -191,9 +199,9 @@ export default function AdminAiChatPage() {
           <div className="mb-6 p-4 rounded-xl bg-red-100 text-red-800">{listError}</div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6 items-stretch lg:h-[calc(100vh-13rem)]">
           {/* قائمة الجلسات */}
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg overflow-hidden">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg overflow-hidden flex flex-col max-h-[45vh] lg:max-h-none lg:h-full">
             <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-700 font-semibold text-slate-900 dark:text-white">
               الجلسات
             </div>
@@ -207,7 +215,7 @@ export default function AdminAiChatPage() {
                 لا توجد محادثات بعد
               </div>
             ) : (
-              <ul className="divide-y divide-slate-100 dark:divide-slate-700 max-h-[560px] overflow-y-auto">
+              <ul className="divide-y divide-slate-100 dark:divide-slate-700 flex-1 overflow-y-auto">
                 {sessions.map((session) => (
                   <li
                     key={session._id}
@@ -274,9 +282,9 @@ export default function AdminAiChatPage() {
           </div>
 
           {/* الرسائل */}
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg overflow-hidden min-h-[400px]">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg overflow-hidden flex flex-col h-[60vh] lg:h-full">
             {!activeSession ? (
-              <div className="h-full min-h-[400px] flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 gap-3">
+              <div className="flex-1 flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 gap-3 p-6 text-center">
                 <MessageSquare size={40} />
                 اختر محادثة من القائمة لعرض رسائلها
               </div>
@@ -303,7 +311,7 @@ export default function AdminAiChatPage() {
                   </button>
                 </div>
 
-                <div className="p-5 space-y-4 max-h-[560px] overflow-y-auto">
+                <div className="flex-1 overflow-y-auto p-5 space-y-4">
                   {loadingMessages ? (
                     <div className="py-16 flex items-center justify-center">
                       <Loader2 className="animate-spin text-blue-600" size={32} />
@@ -349,6 +357,7 @@ export default function AdminAiChatPage() {
                       );
                     })
                   )}
+                  <div ref={messagesEndRef} />
                 </div>
               </>
             )}
