@@ -68,6 +68,7 @@ export default function AdminAiChatPage() {
   const [messagesError, setMessagesError] = useState('');
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [navBottom, setNavBottom] = useState(0);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
 
   const loadSessions = useCallback(async (targetPage: number) => {
@@ -111,6 +112,28 @@ export default function AdminAiChatPage() {
     if (!container) return;
     container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
   }, [messages, loadingMessages, activeSession]);
+
+  // نقيس ارتفاع الناف بار عشان النافذة تبدأ من تحته والناف بار يفضل ظاهر
+  useEffect(() => {
+    if (!activeSession) return;
+
+    const measure = () => {
+      const nav = document.querySelector('nav');
+      const bottom = nav ? Math.round(nav.getBoundingClientRect().bottom) : 0;
+      setNavBottom(bottom > 0 ? bottom : 72);
+    };
+
+    measure();
+    const timer = window.setTimeout(measure, 400);
+    window.addEventListener('resize', measure);
+    window.addEventListener('orientationchange', measure);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('orientationchange', measure);
+    };
+  }, [activeSession]);
 
   // قفل سكرول الصفحة + الإغلاق بمفتاح Esc طول ما النافذة مفتوحة
   useEffect(() => {
@@ -299,9 +322,12 @@ export default function AdminAiChatPage() {
 
       {/* نافذة المحادثة */}
       {activeSession && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6">
+        <div
+          className="fixed inset-x-0 bottom-0 z-[1900] flex items-end sm:items-center justify-center px-0 sm:px-6 pb-0 sm:pb-6"
+          style={{ top: navBottom }}
+        >
           <div
-            className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-slate-900/70 backdrop-blur-sm"
             onClick={closeSession}
             aria-hidden="true"
           />
@@ -310,9 +336,9 @@ export default function AdminAiChatPage() {
             role="dialog"
             aria-modal="true"
             aria-label={activeSession.title || 'محادثة'}
-            className="relative w-full sm:w-[78%] sm:max-w-4xl h-[92vh] sm:h-[80vh] bg-white dark:bg-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"
+            className="relative z-10 w-full sm:w-[78%] sm:max-w-4xl h-full max-h-full bg-white dark:bg-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"
           >
-            <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-100 dark:border-slate-700">
+            <div className="sticky top-0 z-20 flex-shrink-0 flex items-start justify-between gap-3 px-4 sm:px-5 py-3 sm:py-4 border-b border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800">
               <div className="min-w-0">
                 <div className="font-semibold text-slate-900 dark:text-white truncate">
                   {activeSession.title || 'بدون عنوان'}
@@ -336,10 +362,10 @@ export default function AdminAiChatPage() {
                 </button>
                 <button
                   onClick={closeSession}
-                  className="p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 rounded-xl transition-colors"
+                  className="flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 flex-shrink-0 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600 transition-colors"
                   aria-label="إغلاق"
                 >
-                  <X size={20} />
+                  <X size={22} />
                 </button>
               </div>
             </div>
