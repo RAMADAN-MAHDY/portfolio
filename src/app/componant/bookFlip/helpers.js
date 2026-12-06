@@ -22,6 +22,8 @@ export const getPageBackground = (index) => {
       return "bg-[url('https://i.ibb.co/k2xgCJrn/image.png')]";
     case 9:
       return "bg-[url('https://i.ibb.co/BHvtNPXY/3-D.png')]";
+    case 10:
+      return "bg-[url('/bizreach-hero.png')]";
     default:
       return [];
   }
@@ -74,6 +76,12 @@ export const getProjectsImage = (index) => {
         "https://i.ibb.co/9kd21Hj4/imgpublish1.webp",
         "https://i.ibb.co/hF5H1B5K/imgpublish2.webp",
         "https://i.ibb.co/BHvtNPXY/3-D.png",
+      ];
+    case 10:
+      return [
+        "/bizreach-hero.png",
+        "/bizreach-features.png",
+        "/bizreach-steps.png",
       ];
     default:
       return [];
@@ -140,6 +148,8 @@ export const getProjectsLinkes = (index) => {
         "https://aldawlia-publishing.vercel.app/",
         "https://portofilio-l9ls.vercel.app/",
       ];
+    case 10:
+      return ["https://bank-reach.vercel.app"];
     default:
       return [];
   }

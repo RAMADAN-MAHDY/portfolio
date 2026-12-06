@@ -26,6 +26,7 @@ const BookFlip = () => {
         div8: 0,
         div9: 0,
         div10: 0,
+        div11: 0,
     });
 
     const isRTL = currentLanguage !== "en";
@@ -522,6 +523,54 @@ const BookFlip = () => {
                     Link1: translations?.Project_10_ELipraryBackend?.ProjectImages?.Link1 || "Default Link1",
                     Link2: translations?.Project_10_ELipraryBackend?.ProjectImages?.Link2 || "Default Link2",
                     Link3: translations?.Project_10_ELipraryBackend?.ProjectImages?.Link3 || "Default Link3",
+                },
+            },
+        },
+        {
+            countPage: [1, 2, 3, 4, 5],
+            id: "div11",
+            SiteDefinition: {
+                Title: translations?.Project_11_BizReach?.Title || "Default Title",
+                Description: translations?.Project_11_BizReach?.Description || "Default Description",
+            },
+            ImportantPoints: {
+                Title: translations?.Project_11_BizReach?.MainFeatures?.Title || "",
+                WhatsAppApi: translations?.Project_11_BizReach?.MainFeatures?.WhatsAppApi || "",
+                CustomerSegmentation: translations?.Project_11_BizReach?.MainFeatures?.CustomerSegmentation || "",
+                ScheduledCampaigns: translations?.Project_11_BizReach?.MainFeatures?.ScheduledCampaigns || "",
+                Encryption: translations?.Project_11_BizReach?.MainFeatures?.Encryption || "",
+                TwoWayChat: translations?.Project_11_BizReach?.MainFeatures?.TwoWayChat || "",
+                Reports: translations?.Project_11_BizReach?.MainFeatures?.Reports || "",
+            },
+            ProjectDetails: {
+                Title: translations?.Project_11_BizReach?.TechnologiesUsed?.Title || "Default Title",
+                Technologies: {
+                    Backend: {
+                        _1: translations?.Project_11_BizReach?.TechnologiesUsed?.Backend?._1 || "",
+                        _2: translations?.Project_11_BizReach?.TechnologiesUsed?.Backend?._2 || "",
+                        _3: translations?.Project_11_BizReach?.TechnologiesUsed?.Backend?._3 || "",
+                        _4: translations?.Project_11_BizReach?.TechnologiesUsed?.Backend?._4 || "",
+                        _5: translations?.Project_11_BizReach?.TechnologiesUsed?.Backend?._5 || "",
+                    },
+                    Services: {
+                        _1: translations?.Project_11_BizReach?.TechnologiesUsed?.Services?._1 || "",
+                        _2: translations?.Project_11_BizReach?.TechnologiesUsed?.Services?._2 || "",
+                        _3: translations?.Project_11_BizReach?.TechnologiesUsed?.Services?._3 || "",
+                    },
+                },
+                ProjectGoal: {
+                    Title: translations?.Project_11_BizReach?.ProjectGoal?.Title || "Default Title",
+                    Description: translations?.Project_11_BizReach?.ProjectGoal?.Description || "Default Description",
+                },
+                Integration: {
+                    Title: translations?.Project_11_BizReach?.Integration?.Title || "Default Title",
+                    Description: translations?.Project_11_BizReach?.Integration?.Description || "Default Description",
+                },
+                ProjectImages: {
+                    Title1: translations?.Project_11_BizReach?.ProjectImages?.Title1 || "Default Title",
+                    Link1: translations?.Project_11_BizReach?.ProjectImages?.Link1 || "Default Link1",
+                    Link2: translations?.Project_11_BizReach?.ProjectImages?.Link2 || "Default Link2",
+                    Link3: translations?.Project_11_BizReach?.ProjectImages?.Link3 || "Default Link3",
                 },
             },
         },

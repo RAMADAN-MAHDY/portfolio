@@ -58,6 +58,13 @@ export default function PageOne({ content, isRTL }) {
                 <li className="text-[12px] text-white/80 list-disc marker:text-[#e69999]">{content?.ImportantPoints?.AdvancedReviews}</li>
               </>
             )}
+            {content.id === "div11" && (
+              <>
+                <li className="text-[12px] font-bold text-white/80 leading-snug list-disc marker:text-[#e69999]">{content?.ImportantPoints?.WhatsAppApi}</li>
+                <li className="text-[12px] font-bold text-white/80 leading-snug list-disc marker:text-[#e69999]">{content?.ImportantPoints?.CustomerSegmentation}</li>
+                <li className="text-[12px] font-bold text-white/80 leading-snug list-disc marker:text-[#e69999]">{content?.ImportantPoints?.ScheduledCampaigns}</li>
+              </>
+            )}
             {content.id === "div8" && (
               <>
                 <li className="text-[12px] font-bold text-white/80 leading-snug list-disc marker:text-[#e69999]">{content?.ImportantPoints?.Dashboard}</li>
