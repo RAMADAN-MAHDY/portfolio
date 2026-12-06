@@ -23,7 +23,7 @@ export const getPageBackground = (index) => {
     case 9:
       return "bg-[url('https://i.ibb.co/BHvtNPXY/3-D.png')]";
     case 10:
-      return "bg-[url('/bizreach-hero.png')]";
+      return "bg-[url('/bizreach-cover.png')]";
     default:
       return [];
   }
