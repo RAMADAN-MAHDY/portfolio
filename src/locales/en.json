@@ -556,5 +556,47 @@
             "Link3": "Backend Code",
             "Link4": "Frontend developer"
         }
+    },
+    "Project_11_BizReach": {
+        "Title": "BizReach — WhatsApp Collections & Customer Outreach Platform",
+        "Description": "A banking platform for managing customer collections over WhatsApp: import customer files from Excel, classify them automatically by days overdue, and run bulk campaigns with live delivery tracking. I co-built it and owned the entire backend: REST APIs, WhatsApp Cloud API integration, queued scheduled campaigns, two-way chat and reporting.",
+        "MainFeatures": {
+            "Title": "Key Features",
+            "WhatsAppApi": "WhatsApp Cloud API integration: messages go out through Meta's official API, with delivery and read tracking plus clear error codes when a send fails.",
+            "CustomerSegmentation": "Automatic customer classification: upload an Excel file and the system calculates days overdue and sorts customers into groups (on time, late, defaulted, transferred) with no manual work.",
+            "ScheduledCampaigns": "Queued, scheduled campaigns: thousands of messages are processed in the background in batches with retries, without slowing the rest of the system.",
+            "Encryption": "AES-256 encryption: customer data is stored encrypted, with search over encrypted fields and per-user permissions.",
+            "TwoWayChat": "Two-way conversations: an inbox to reply to customers from the same dashboard, with live updates over Socket.io.",
+            "Reports": "Dashboard and reports: live stats on customer counts and distribution, campaign success rates and read rates."
+        },
+        "TechnologiesUsed": {
+            "Title": "Technologies Used",
+            "Backend": {
+                "_1": "Node.js and Express with TypeScript for a complete REST API.",
+                "_2": "MongoDB with Mongoose for customers, campaigns and message logs.",
+                "_3": "BullMQ and Redis for queued campaign sending with retries.",
+                "_4": "Socket.io to push live send status to the dashboard.",
+                "_5": "JWT and bcryptjs for authentication, with AES-256 encryption for customer data."
+            },
+            "Services": {
+                "_1": "WhatsApp Cloud API (Meta) for sending messages and receiving delivery/read status.",
+                "_2": "exceljs for importing customer files from Excel.",
+                "_3": "Railway for deployment and Swagger for API documentation."
+            }
+        },
+        "ProjectGoal": {
+            "Title": "Project Goal",
+            "Description": "Turn collections follow-up from manual Excel work into one system that classifies customers automatically, sends the right WhatsApp message to each group, and measures the result, while keeping customer data private."
+        },
+        "Integration": {
+            "Title": "My Role",
+            "Description": "I built the entire backend: the REST APIs, the WhatsApp Cloud API integration, automatic classification and the nightly refresh job, queued scheduled campaigns, two-way chat and reporting."
+        },
+        "ProjectImages": {
+            "Title1": "Platform Screenshots",
+            "Link1": "Visit the Platform",
+            "Link2": "",
+            "Link3": ""
+        }
     }
 }

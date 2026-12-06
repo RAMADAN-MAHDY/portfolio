@@ -93,7 +93,7 @@ export default function PageFour({
 
             <div className="flex flex-col gap-3 mt-4">
                 <div className="flex flex-wrap justify-center gap-2">
-                    {(content?.id === "div9" || content?.id === "div10") ? (
+                    {(content?.id === "div9" || content?.id === "div10" || content?.id === "div11") ? (
                         <>
                             {links?.[0] && (
                                 <a
@@ -153,7 +153,7 @@ export default function PageFour({
                 />
             )}
 
-            {(content.id === "div5" || content.id === "div8" || content.id === "div9" || content.id === "div10") && (
+            {(content.id === "div5" || content.id === "div8" || content.id === "div9" || content.id === "div10" || content.id === "div11") && (
                 <ImageGallery 
                     title={content.id === "div8" ? (isRTL ? "عرض تفصيلي للمشروع" : "Project Detailed View") : content?.ProjectDetails?.ProjectImages?.Title1}
                     images={getProjectsImage(index)}

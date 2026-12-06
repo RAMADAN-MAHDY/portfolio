@@ -124,6 +124,32 @@ export default function PageTwo({ content, isRTL }) {
         </div>
       )}
 
+      {content.id === "div11" && (
+        <div className="space-y-4 flex-1">
+          <div className="space-y-3 shrink-0">
+            <ul className="grid grid-cols-1 gap-2 pl-4 pr-4">
+              <li className="text-[12px] text-white/80 list-disc marker:text-[#e69999]">{content?.ImportantPoints?.Encryption}</li>
+              <li className="text-[12px] text-white/80 list-disc marker:text-[#e69999]">{content?.ImportantPoints?.TwoWayChat}</li>
+              <li className="text-[12px] text-white/80 list-disc marker:text-[#e69999]">{content?.ImportantPoints?.Reports}</li>
+            </ul>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-white/5 border border-white/10 shrink-0">
+            <h3 className="text-lg font-black text-[#e69999] mb-3">{content?.ProjectDetails?.Title}</h3>
+            <ul className="space-y-0 pl-0 pr-0">
+              <li className="text-[11px] font-bold text-white/70 list-disc marker:text-[#e69999]">{content?.ProjectDetails?.Technologies?.Backend._1}</li>
+              <li className="text-[11px] font-bold text-white/70 list-disc marker:text-[#e69999]">{content?.ProjectDetails?.Technologies?.Backend._2}</li>
+              <li className="text-[11px] font-bold text-white/70 list-disc marker:text-[#e69999]">{content?.ProjectDetails?.Technologies?.Backend._3}</li>
+              <li className="text-[11px] font-bold text-white/70 list-disc marker:text-[#e69999]">{content?.ProjectDetails?.Technologies?.Backend._4}</li>
+              <li className="text-[11px] font-bold text-white/70 list-disc marker:text-[#e69999]">{content?.ProjectDetails?.Technologies?.Backend._5}</li>
+              <li className="text-[11px] font-bold text-white/70 list-disc marker:text-[#e69999]">{content?.ProjectDetails?.Technologies?.Services._1}</li>
+              <li className="text-[11px] font-bold text-white/70 list-disc marker:text-[#e69999]">{content?.ProjectDetails?.Technologies?.Services._2}</li>
+              <li className="text-[11px] font-bold text-white/70 list-disc marker:text-[#e69999]">{content?.ProjectDetails?.Technologies?.Services._3}</li>
+            </ul>
+          </div>
+        </div>
+      )}
+
       {content.id === "div8" && (
         <div className="space-y-4 flex-1">
          <li className="text-[12px] font-bold text-white/80 leading-snug list-disc marker:text-[#e69999]">{content?.ImportantPoints?.SalesPurchases}</li>
