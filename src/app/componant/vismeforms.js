@@ -5,20 +5,20 @@ import Image from 'next/image';
 
 const Vismeforms = () => {
   return (
-    <div className='w-full rounded-l-[100px] rounded-r-[100px]  h-[200px] relative flex items-center justify-center mt-[20%] sm:mt-[10%]'>
+    <div className='w-full rounded-l-[100px] rounded-r-[100px] h-[340px] sm:h-[540px] relative flex items-center justify-center'>
             {/* <SpiderWeb /> */}
-        <div className='absolute flex items-center justify-center mr-[-39px]'>
+        <div className='absolute flex items-center justify-center mr-[-66px] sm:mr-[-105px]'>
             <Image 
-              src='/ramadan-mahdy-fullstack-developer3.jpg' 
-              className='w-[110px] mt-[-48px] h-[130px] z-20 ' 
+              src='/ramadan-mahdy-hero.jpg' 
+              className='w-[187px] mt-[-82px] h-[221px] sm:w-[297px] sm:mt-[-130px] sm:h-[351px] z-20 ' 
               style={{clipPath: 'polygon(34% 0, 100% 31%, 100% 100%, 34% 66%)'}} 
               alt='Ramadan Mahdy Full-Stack Web Developer Profile Picture'
-              width={110}
-              height={130}
+              width={297}
+              height={351}
             />
         </div>
         <DotLottieReact
-            className='absolute h-[200px]'
+            className='absolute w-full h-[340px] sm:h-[540px]'
             src="https://lottie.host/66cb797a-5652-4998-8b9b-42542b1d8b17/z49M1iCPo5.lottie"
             autoplay
         />

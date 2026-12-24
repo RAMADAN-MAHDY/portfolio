@@ -51,12 +51,12 @@ export default function AboutUs() {
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="relative z-10 text-center py-12 px-4"
+      className="relative z-10 text-center pt-2 pb-12 px-4"
     >
       {/* Badge */}
       <motion.div 
         variants={itemVariants}
-        className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-900/10 border border-blue-900/20 text-blue-900 text-xs font-bold uppercase tracking-widest mb-8 shadow-lg shadow-blue-900/5 backdrop-blur-sm"
+        className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-900/10 border border-blue-900/20 text-blue-900 text-xs font-bold uppercase tracking-widest mb-2 shadow-lg shadow-blue-900/5 backdrop-blur-sm"
       >
         <Sparkles size={14} className="animate-pulse" />
         <span className="[text-shadow:_0_1px_2px_rgba(255,255,255,0.5)]">{isRTL ? "متاح للعمل الحر" : "Available for Projects"}</span>
@@ -65,18 +65,25 @@ export default function AboutUs() {
       {/* Main Title */}
       <motion.h1 
         variants={itemVariants}
-        className="text-4xl sm:text-6xl md:text-7xl font-black mb-8 tracking-tight text-slate-900 drop-shadow-[0_2px_2px_rgba(255,255,255,0.8)]"
+        className="text-4xl sm:text-6xl md:text-7xl font-black mb-1 tracking-tight text-slate-900 drop-shadow-[0_2px_2px_rgba(255,255,255,0.8)]"
       >
         {isRTL ? (
-          <span className="leading-[1.2]">
-            مطور ويب <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-900">متكامل</span>
-          </span>
+          <span className="leading-[1.2]">رمضان مهدي</span>
         ) : (
-          <span className="leading-[1.1]">
-            Full-Stack <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-900">Web Developer</span>
-          </span>
+          <span className="leading-[1.1]">Ramadan Mahdy</span>
         )}
       </motion.h1>
+
+      <motion.p
+        variants={itemVariants}
+        className="text-2xl sm:text-4xl md:text-5xl font-black mb-8 tracking-tight"
+      >
+        {isRTL ? (
+          <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-900">مطور ويب متكامل</span>
+        ) : (
+          <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-900">Full-Stack Web Developer</span>
+        )}
+      </motion.p>
 
       {/* Description */}
       <motion.div variants={itemVariants} className="max-w-3xl mx-auto space-y-6">
