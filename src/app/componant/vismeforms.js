@@ -9,7 +9,7 @@ const Vismeforms = () => {
             {/* <SpiderWeb /> */}
         <div className='absolute flex items-center justify-center mr-[-66px] sm:mr-[-105px]'>
             <Image 
-              src='/ramadan-mahdy-hero.jpg' 
+              src='/ramadan-mahdy-hero-profile.jpg' 
               className='w-[187px] mt-[-82px] h-[221px] sm:w-[297px] sm:mt-[-130px] sm:h-[351px] z-20 ' 
               style={{clipPath: 'polygon(34% 0, 100% 31%, 100% 100%, 34% 66%)'}} 
               alt='Ramadan Mahdy Full-Stack Web Developer Profile Picture'
