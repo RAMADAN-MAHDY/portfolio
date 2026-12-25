@@ -27,6 +27,7 @@ const BookFlip = () => {
         div9: 0,
         div10: 0,
         div11: 0,
+        div12: 0,
     });
 
     const isRTL = currentLanguage !== "en";
@@ -571,6 +572,55 @@ const BookFlip = () => {
                     Link1: translations?.Project_11_BizReach?.ProjectImages?.Link1 || "Default Link1",
                     Link2: translations?.Project_11_BizReach?.ProjectImages?.Link2 || "Default Link2",
                     Link3: translations?.Project_11_BizReach?.ProjectImages?.Link3 || "Default Link3",
+                },
+            },
+        },
+        {
+            countPage: [1, 2, 3, 4, 5, 6],
+            id: "div12",
+            Platform: translations?.Project_12_Clinixa?.Platform || "",
+            SiteDefinition: {
+                Title: translations?.Project_12_Clinixa?.Title || "Default Title",
+                Description: translations?.Project_12_Clinixa?.Description || "Default Description",
+            },
+            ImportantPoints: {
+                Title: translations?.Project_12_Clinixa?.MainFeatures?.Title || "",
+                Patients: translations?.Project_12_Clinixa?.MainFeatures?.Patients || "",
+                Queue: translations?.Project_12_Clinixa?.MainFeatures?.Queue || "",
+                Billing: translations?.Project_12_Clinixa?.MainFeatures?.Billing || "",
+                Inventory: translations?.Project_12_Clinixa?.MainFeatures?.Inventory || "",
+                Backup: translations?.Project_12_Clinixa?.MainFeatures?.Backup || "",
+                License: translations?.Project_12_Clinixa?.MainFeatures?.License || "",
+            },
+            ProjectDetails: {
+                Title: translations?.Project_12_Clinixa?.TechnologiesUsed?.Title || "Default Title",
+                Technologies: {
+                    Backend: {
+                        _1: translations?.Project_12_Clinixa?.TechnologiesUsed?.Backend?._1 || "",
+                        _2: translations?.Project_12_Clinixa?.TechnologiesUsed?.Backend?._2 || "",
+                        _3: translations?.Project_12_Clinixa?.TechnologiesUsed?.Backend?._3 || "",
+                        _4: translations?.Project_12_Clinixa?.TechnologiesUsed?.Backend?._4 || "",
+                        _5: translations?.Project_12_Clinixa?.TechnologiesUsed?.Backend?._5 || "",
+                    },
+                    Services: {
+                        _1: translations?.Project_12_Clinixa?.TechnologiesUsed?.Services?._1 || "",
+                        _2: translations?.Project_12_Clinixa?.TechnologiesUsed?.Services?._2 || "",
+                        _3: translations?.Project_12_Clinixa?.TechnologiesUsed?.Services?._3 || "",
+                    },
+                },
+                ProjectGoal: {
+                    Title: translations?.Project_12_Clinixa?.ProjectGoal?.Title || "Default Title",
+                    Description: translations?.Project_12_Clinixa?.ProjectGoal?.Description || "Default Description",
+                },
+                Integration: {
+                    Title: translations?.Project_12_Clinixa?.Integration?.Title || "Default Title",
+                    Description: translations?.Project_12_Clinixa?.Integration?.Description || "Default Description",
+                },
+                ProjectImages: {
+                    Title1: translations?.Project_12_Clinixa?.ProjectImages?.Title1 || "Default Title",
+                    Link1: translations?.Project_12_Clinixa?.ProjectImages?.Link1 || "",
+                    Link2: translations?.Project_12_Clinixa?.ProjectImages?.Link2 || "",
+                    Link3: translations?.Project_12_Clinixa?.ProjectImages?.Link3 || "",
                 },
             },
         },
