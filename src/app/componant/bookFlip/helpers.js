@@ -1,5 +1,20 @@
 "use client";
 
+// Clinixa images. Upload the cover and screenshots to imgbb and paste the
+// https://i.ibb.co/... links here (i.ibb.co is already allowed in next.config.mjs),
+// or drop the files in public/ and keep these paths. The cover has to stay a
+// literal string in getPageBackground below, because Tailwind reads that class
+// straight from the source file.
+const CLINIXA_GALLERY = [
+  "/clinixa-1.png",
+  "/clinixa-2.png",
+  "/clinixa-3.png",
+  "/clinixa-4.png",
+  "/clinixa-5.png",
+  "/clinixa-6.png",
+];
+const CLINIXA_LINKS = [];
+
 export const getPageBackground = (index) => {
   switch (index) {
     case 0:
@@ -24,6 +39,8 @@ export const getPageBackground = (index) => {
       return "bg-[url('https://i.ibb.co/BHvtNPXY/3-D.png')]";
     case 10:
       return "bg-[url('/bizreach-cover.png')]";
+    case 11:
+      return "bg-[url('/clinixa-cover.png')]";
     default:
       return [];
   }
@@ -83,6 +100,8 @@ export const getProjectsImage = (index) => {
         "/bizreach-features.png",
         "/bizreach-steps.png",
       ];
+    case 11:
+      return CLINIXA_GALLERY;
     default:
       return [];
   }
@@ -150,6 +169,8 @@ export const getProjectsLinkes = (index) => {
       ];
     case 10:
       return ["https://bank-reach.vercel.app"];
+    case 11:
+      return CLINIXA_LINKS;
     default:
       return [];
   }

@@ -65,6 +65,13 @@ export default function PageOne({ content, isRTL }) {
                 <li className="text-[12px] font-bold text-white/80 leading-snug list-disc marker:text-[#e69999]">{content?.ImportantPoints?.ScheduledCampaigns}</li>
               </>
             )}
+            {content.id === "div12" && (
+              <>
+                <li className="text-[12px] font-bold text-white/80 leading-snug list-disc marker:text-[#e69999]">{content?.ImportantPoints?.Patients}</li>
+                <li className="text-[12px] font-bold text-white/80 leading-snug list-disc marker:text-[#e69999]">{content?.ImportantPoints?.Queue}</li>
+                <li className="text-[12px] font-bold text-white/80 leading-snug list-disc marker:text-[#e69999]">{content?.ImportantPoints?.Billing}</li>
+              </>
+            )}
             {content.id === "div8" && (
               <>
                 <li className="text-[12px] font-bold text-white/80 leading-snug list-disc marker:text-[#e69999]">{content?.ImportantPoints?.Dashboard}</li>
