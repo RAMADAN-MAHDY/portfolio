@@ -622,9 +622,9 @@
                 "_5": "node-cron for scheduled backups and nightly jobs."
             },
             "Services": {
-                "_1": "React 19 and Vite, with i18next for Arabic and English.",
-                "_2": "A Google Apps Script web app that uploads encrypted backups to Drive.",
-                "_3": "electron-builder for the installer and distribution build."
+                "_1": "A Google Apps Script web app that uploads encrypted backups to Drive.",
+                "_2": "electron-builder for the installer and distribution build.",
+                "_3": "node-cron for scheduled backups and nightly jobs."
             }
         },
         "ProjectGoal": {
@@ -633,7 +633,7 @@
         },
         "Integration": {
             "Title": "My Role",
-            "Description": "I built the whole app: the database and local service APIs, the React UI, the queue, medical record, billing and inventory, the encrypted backup system, the licensing system with digital signatures and machine fingerprint, and packaged it as a Windows installer."
+            "Description": "Database design and turning the UI designs into a working data model, the full backend system, the encrypted backup system, machine-bound licensing, and performance and permissions improvements."
         },
         "ProjectImages": {
             "Title1": "App Screenshots",
