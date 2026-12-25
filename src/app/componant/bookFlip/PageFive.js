@@ -26,11 +26,34 @@ export default function PageFive({
   return (
     <div className="w-full h-full p-6 flex flex-col gap-4 overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-[#e69999]/30" dir={isRTL ? "rtl" : "ltr"}>
       <div className="space-y-4 shrink-0">
-        <h4 className="text-center text-[#e69999] font-black text-[11px] uppercase tracking-widest">
-          {content?.ProjectDetails?.ProjectImages?.Title1 || (isRTL ? "معرض الصور" : "Project Gallery")}
-        </h4>
+        {content.id !== "div12" && (
+          <h4 className="text-center text-[#e69999] font-black text-[11px] uppercase tracking-widest">
+            {content?.ProjectDetails?.ProjectImages?.Title1 || (isRTL ? "معرض الصور" : "Project Gallery")}
+          </h4>
+        )}
         
-        {content.id === "div4" ? (
+        {content.id === "div12" ? (
+          <div className="space-y-4 shrink-0">
+            <h4 className="text-center text-[#e69999] font-black text-[11px] uppercase tracking-widest">
+              {isRTL ? "شاهد التطبيق" : "See the app"}
+            </h4>
+
+            <div className="rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-slate-900 aspect-video">
+              <script src="https://fast.wistia.com/player.js" async></script>
+              <script src="https://fast.wistia.com/embed/i2kuf23fkd.js" async type="module"></script>
+              <wistia-player media-id="i2kuf23fkd" aspect="1.7777777777777777"></wistia-player>
+            </div>
+
+            <div className="flex justify-center">
+              <div className="rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-slate-900 w-[136px]">
+                <script src="https://fast.wistia.com/player.js" async></script>
+                <script src="https://fast.wistia.com/embed/np50wka2gd.js" async type="module"></script>
+                <wistia-player media-id="np50wka2gd" aspect="0.5625"></wistia-player>
+              </div>
+            </div>
+
+          </div>
+        ) : content.id === "div4" ? (
           <div className="space-y-4 shrink-0">
             {images[0] && (
               <div className="rounded-2xl overflow-hidden border border-white/10 shadow-2xl group shrink-0 relative h-40">

@@ -78,7 +78,7 @@ export default function PageFour({
                     </div>
                 )}
                 {images.slice(1, 3).map((img, i) => img && (
-                    <div key={i} className="rounded-xl overflow-hidden border border-white/10 shadow-lg group relative h-24">
+                    <div key={i} className="rounded-xl overflow-hidden border border-white/10 shadow-lg group relative h-28">
                         <Image
                             className="object-cover cursor-zoom-in group-hover:scale-105 transition-transform duration-500"
                             src={img}
@@ -160,6 +160,28 @@ export default function PageFour({
                     links={getProjectsLinkes(index)}
                     showCodeWarning={content.id === "div5"}
                 />
+            )}
+
+            {content.id === "div12" && (
+                <div className="space-y-3 shrink-0">
+                    <h4 className="text-center text-[#e69999] font-black text-[11px] uppercase tracking-widest">
+                        {content?.ProjectDetails?.ProjectImages?.Title1 || (isRTL ? "صور من التطبيق" : "App Screenshots")}
+                    </h4>
+                    <div className="grid grid-cols-2 gap-2">
+                        {getProjectsImage(index).map((img, i) => img && (
+                            <div key={i} className="rounded-xl overflow-hidden border border-white/10 shadow-lg group relative h-28">
+                                <Image
+                                    className="object-cover cursor-zoom-in group-hover:scale-105 transition-transform duration-500"
+                                    src={img}
+                                    alt={`Clinixa screenshot ${i + 1}`}
+                                    fill
+                                    sizes="50%"
+                                    onClick={() => openImage(img)}
+                                />
+                            </div>
+                        ))}
+                    </div>
+                </div>
             )}
 
             {content.id === "div1" && (

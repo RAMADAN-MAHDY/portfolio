@@ -598,5 +598,48 @@
             "Link2": "",
             "Link3": ""
         }
+    },
+    "Project_12_Clinixa": {
+        "Platform": "Desktop app — Windows",
+        "Title": "Clinixa: Desktop Clinic Management System",
+        "Description": "A full desktop clinic app for one doctor on Windows: patients, waiting queue and examinations, medical record with prescriptions and labs, billing, inventory, staff, and encrypted backups. It runs on the doctor's own machine on local SQLite, offline, with a licence bound to the machine fingerprint.",
+        "MainFeatures": {
+            "Title": "Key Features",
+            "Patients": "Full patient file: details, medical alerts, history, diagnoses, medications, prescriptions, labs and radiology, plus what the patient still owes.",
+            "Queue": "A real waiting queue: check patients in, call them, change status, finish the visit, and see who is ready to pay.",
+            "Billing": "Billing: record payments against a visit and track what is still owed, with a permission for each action.",
+            "Inventory": "Inventory: items, quantities and stock movements, with low-stock alerts.",
+            "Backup": "Scheduled encrypted backups, locally or to Google Drive, with restore from any backup.",
+            "License": "Protected licensing: setup key and activation code tied to the machine fingerprint, with tamper detection and a countdown."
+        },
+        "TechnologiesUsed": {
+            "Title": "Technologies Used",
+            "Backend": {
+                "_1": "Electron 37 with a Windows NSIS installer.",
+                "_2": "Express 5 and TypeScript as a local service inside the app.",
+                "_3": "SQLite via better-sqlite3, with Knex migrations.",
+                "_4": "JWT and bcryptjs auth, Zod validation, per-screen permissions.",
+                "_5": "node-cron for scheduled backups and nightly jobs."
+            },
+            "Services": {
+                "_1": "React 19 and Vite, with i18next for Arabic and English.",
+                "_2": "A Google Apps Script web app that uploads encrypted backups to Drive.",
+                "_3": "electron-builder for the installer and distribution build."
+            }
+        },
+        "ProjectGoal": {
+            "Title": "Project Goal",
+            "Description": "Move clinic management off paper and Excel into one system on the doctor's own machine: every patient, every visit and every pound in one place, working offline, protected by backups and licensing."
+        },
+        "Integration": {
+            "Title": "My Role",
+            "Description": "I built the whole app: the database and local service APIs, the React UI, the queue, medical record, billing and inventory, the encrypted backup system, the licensing system with digital signatures and machine fingerprint, and packaged it as a Windows installer."
+        },
+        "ProjectImages": {
+            "Title1": "App Screenshots",
+            "Link1": "",
+            "Link2": "",
+            "Link3": ""
+        }
     }
 }

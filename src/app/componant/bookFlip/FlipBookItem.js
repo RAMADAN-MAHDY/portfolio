@@ -45,6 +45,14 @@ export default function FlipBookItem({
             {/* Book Spine Effect */}
             <div className="absolute left-0 top-0 bottom-0 w-4 bg-gradient-to-r from-black/40 to-transparent z-20" />
             
+            {(currentPage === 0 && pageIndex === 0 && content?.Platform) && (
+                <div className="absolute top-0 right-0 p-4">
+                    <span className="text-[10px] font-black uppercase tracking-[0.2em] bg-[#e69999] text-slate-900 px-3 py-1 rounded-full shadow-lg">
+                        {content.Platform}
+                    </span>
+                </div>
+            )}
+
             {(currentPage === 0 && pageIndex === 0) && (
                 <div className="text-center absolute bottom-0 p-8">
                     <p className="text-[15px] bg-white/60 dark:bg-slate-900/60 p-3 rounded-[15px] font-bold text-black/70 dark:text-white/70 uppercase tracking-[0.3em]">
