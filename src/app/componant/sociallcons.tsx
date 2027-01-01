@@ -56,7 +56,7 @@ const SocialIcons = () => {
         aria-label="TikTok"
         className="transition-transform duration-300 hover:scale-110 text-gray-600 dark:text-gray-300"
       >
-        <FontAwesomeIcon icon={faTiktok} className="w-5 h-5 sm:w-8 sm:h-8 text-[#ffffff]" />
+        <FontAwesomeIcon icon={faTiktok} className="w-5 h-5 sm:w-8 sm:h-8 text-slate-900 dark:text-white" />
       </a>
       <a
         href="https://www.youtube.com/@ramadanmahdy7388"
