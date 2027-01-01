@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { useDispatch, useSelector } from 'react-redux';
 import { setLanguage, setTranslations } from '../../lib/slices/languageSlice';
 import { loadTranslations } from '../../utils/loadTranslations';
+import Footer from '../componant/footer';
 
 interface RootState {
   language: {
@@ -132,6 +133,7 @@ export default function BooksPage() {
   const isRTL = currentLanguage === 'ar';
 
   return (
+    <>
     <div className="min-h-screen pt-32 pb-20">
       <div className="relative">
         <div className="absolute top-[-20%] left-[-10%] w-[40%] h-[40%] bg-blue-400/10 blur-[120px] rounded-full pointer-events-none" />
@@ -361,5 +363,8 @@ export default function BooksPage() {
         </div>
       </div>
     </div>
+
+      <Footer />
+    </>
   );
 }
