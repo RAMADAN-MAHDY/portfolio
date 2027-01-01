@@ -1,5 +1,5 @@
 "use client";
-import { FaFacebook, FaGithub, FaWhatsapp ,FaLinkedin } from 'react-icons/fa';
+import { FaFacebook, FaGithub, FaWhatsapp ,FaLinkedin, FaTiktok, FaYoutube } from 'react-icons/fa';
 import { setLanguage, setTranslations } from '../../lib/slices/languageSlice';
 import { useDispatch, useSelector } from 'react-redux';
 import { loadTranslations } from '../../utils/loadTranslations';
@@ -76,7 +76,9 @@ const Footer = () => {
                 { icon: FaFacebook, href: "https://www.facebook.com/profile.php?id=100006831971569", color: "hover:bg-blue-600", shadow: "hover:shadow-blue-600/40" },
                 { icon: FaGithub, href: "https://github.com/RAMADAN-MAHDY?tab=repositories", color: "hover:bg-slate-900", shadow: "hover:shadow-slate-900/40" },
                 { icon: FaWhatsapp, href: "https://wa.me/201556299599", color: "hover:bg-green-500", shadow: "hover:shadow-green-500/40" },
-                { icon: FaLinkedin, href: "https://www.linkedin.com/in/ramadan-mahdy", color: "hover:bg-blue-700", shadow: "hover:shadow-blue-700/40" }
+                { icon: FaLinkedin, href: "https://www.linkedin.com/in/ramadan-mahdy", color: "hover:bg-blue-700", shadow: "hover:shadow-blue-700/40" },
+                { icon: FaTiktok, href: "https://www.tiktok.com/@ramadanmahdy25", color: "hover:bg-black", shadow: "hover:shadow-black/40" },
+                { icon: FaYoutube, href: "https://www.youtube.com/@ramadanmahdy7388", color: "hover:bg-red-600", shadow: "hover:shadow-red-600/40" }
               ].map((social, i) => (
                 <a 
                   key={i}
