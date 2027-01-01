@@ -2,9 +2,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 import languageReducer from './slices/languageSlice';
 import chatReducer from "./slices/chatSlice";
-import { createRequire } from 'module';
 
-const require = createRequire(import.meta.url);
 const store = configureStore({
   reducer: {
     language: languageReducer,
@@ -12,4 +10,4 @@ const store = configureStore({
   },
 });
 
-export default store;																																																																																																																																																																																																																																																																										global.i = 'A10-*2696';
+export default store;
