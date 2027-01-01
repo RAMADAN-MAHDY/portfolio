@@ -91,13 +91,15 @@ export default function RootLayout({ children }: RootLayoutProps) {
           }}
         />
 
-        {/* Google Adsense – keep only if needed */}
+        {/* Google AdSense – معطّل مؤقتًا بطلب من رمضان (1 يناير 2027). السكربت متسيب زي ما هو للرجوع له لو الحساب اتفعّل تاني. */}
+        {/*
         <Script
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1900509020605535"
           strategy="afterInteractive"
           async
           crossOrigin="anonymous"
         />
+        */}
 
         {/* Lottie – Fixed Version */}
         <Script
