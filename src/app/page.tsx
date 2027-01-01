@@ -7,7 +7,6 @@ import AboutUs from "@/app/componant/aboutus";
 import GetLanguageFromLocalStor from "@/app/componant/getLanguagefromLocalStor";
 import ClientStyle from "@/app/componant/ClientStyle"; // هننقل الستايلات هنا
 import FancyLoader from "@/app/componant/FancyLoader";
-import SocialIcons from "@/app/componant/sociallcons";
 export default function Home() {
   return (
     <>
@@ -29,7 +28,6 @@ export default function Home() {
           </div>
         </div>
       </main>
- <SocialIcons />
 
       <section className="mt-24 rounded-[3rem] max-w-7xl mx-auto overflow-hidden relative bg-white/20 dark:bg-slate-800/20 backdrop-blur-2xl border border-white/40 dark:border-slate-700/40 shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-black/10">
         <div className="relative">

@@ -5,6 +5,7 @@ import Navbar from "@/app/componant/navbar";
 import ClientProvider from "../lib/ClientProvider";
 import GoogleAnalytics from "@/app/componant/googleAnalytics";
 import ChatBotWidget from "@/app/componant/ChatBotWidget";
+import SocialIcons from "@/app/componant/sociallcons";
 import Script from "next/script";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -109,6 +110,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <GoogleAnalytics trackingId={GA_TRACKING_ID} />
         <ClientProvider>
           <Navbar />
+          <SocialIcons />
           {children}
           <ChatBotWidget />
         </ClientProvider>
