@@ -39,7 +39,11 @@ const PUSHER_CLUSTER = process.env.NEXT_PUBLIC_PUSHER_CLUSTER;
 const PUSHER_CHANNEL = 'private-bridge-admin';
 const PUSHER_EVENT = 'bridge-update';
 
-const ROLE_LABELS: Record<BridgeRole, string> = { me: 'رمضان', agent: 'الوكيل' };
+// اسم المرسل: رسايل رمضان باسمه، ورسايل الوكيل باسم المصدر (Instinct أو Copilot).
+function senderLabel(message: BridgeMessage) {
+  if (message.role === 'me') return 'رمضان';
+  return message.source === 'copilot' ? 'Copilot' : 'Instinct';
+}
 const STATUS_LABELS: Record<BridgeStatus, string> = {
   new: 'جديدة',
   seen: 'مقروءة',
@@ -51,6 +55,8 @@ const ROLE_STYLES: Record<BridgeRole, string> = {
   me: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
   agent: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
 };
+// لون مختلف لرسايل Copilot عشان تتفرق عن Instinct بالعين قبل ما تقرا الاسم.
+const COPILOT_STYLE = 'bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300';
 const STATUS_STYLES: Record<BridgeStatus, string> = {
   new: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
   seen: 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300',
@@ -102,6 +108,9 @@ export default function AdminBridgePage() {
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
+  // صوت النوتيفيكيشن: عنصر واحد بنعيد استخدامه، وبنفتكره كل id اتشغل عشان ما يتكررش.
+  const notifyAudioRef = useRef<HTMLAudioElement | null>(null);
+  const playedIdsRef = useRef<Set<string>>(new Set());
   // بنحفظ مكان السكرول وطول الليستة قبل التحديث الصامت عشان نرجّع المكان زي ما كان.
   const scrollAnchorRef = useRef<{ top: number; height: number } | null>(null);
   // آخر نسخة من دالة الجلب، عشان الـinterval ما يشتغلش بنسخة قديمة من الـstate.
@@ -135,6 +144,56 @@ export default function AdminBridgePage() {
     },
     [roleFilter, statusFilter]
   );
+
+  // صوت قصير (نص ثانية) لرسالة جديدة. المتصفح بيمنع التشغيل قبل أول تفاعل،
+  // فبنعمل "فتح" للصوت على أول كليك أو كيبورد من غير ما نسمع حاجة.
+  useEffect(() => {
+    const audio = new Audio('/sounds/bridge-notify.mp3');
+    audio.preload = 'auto';
+    audio.volume = 0.5;
+    notifyAudioRef.current = audio;
+
+    let unlocked = false;
+    const unlock = () => {
+      if (unlocked) return;
+      unlocked = true;
+      const previousVolume = audio.volume;
+      audio.volume = 0;
+      audio
+        .play()
+        .then(() => {
+          audio.pause();
+          audio.currentTime = 0;
+          audio.volume = previousVolume;
+        })
+        .catch(() => {
+          audio.volume = previousVolume;
+        });
+    };
+
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+      audio.pause();
+      notifyAudioRef.current = null;
+    };
+  }, []);
+
+  const playNotification = useCallback(() => {
+    // مفيش صوت والتاب مش قدامه، ومفيش صوت لو المتصفح رفض التشغيل.
+    if (typeof document !== 'undefined' && document.hidden) return;
+    const audio = notifyAudioRef.current;
+    if (!audio) return;
+    try {
+      audio.currentTime = 0;
+      void audio.play().catch(() => {});
+    } catch {
+      // تجاهل: الصوت رفاهية، مش لازم يكسر الصفحة.
+    }
+  }, []);
 
   // تحديث صامت: مفيش setLoading، مفيش مسح للّيستة، والفلاتر والصفحة زي ما هي.
   // بيستخدمه حدث Pusher والتحديث الدوري، عشان ما يحصلش "رمشة" كل 30 ثانية.
@@ -222,9 +281,18 @@ export default function AdminBridgePage() {
     const channel = client.subscribe(PUSHER_CHANNEL);
     channel.bind('pusher:subscription_succeeded', () => setLive(true));
     channel.bind('pusher:subscription_error', () => setLive(false));
-    channel.bind(PUSHER_EVENT, () => {
+    channel.bind(PUSHER_EVENT, (payload?: { type?: string; role?: string; id?: string }) => {
       // ممنوع إعادة تحميل كاملة هنا: تحديث صامت بس، عشان الصفحة ما ترمشش.
       silentRef.current();
+
+      if (!payload || payload.type !== 'created') return;
+      // مفيش صوت لرسايل رمضان نفسه.
+      if (payload.role === 'me') return;
+      if (payload.id) {
+        if (playedIdsRef.current.has(payload.id)) return;
+        playedIdsRef.current.add(payload.id);
+      }
+      playNotification();
     });
 
     return () => {
@@ -473,9 +541,13 @@ export default function AdminBridgePage() {
                 >
                   <div className="flex flex-wrap items-center gap-2 mb-2">
                     <span
-                      className={`px-2 py-0.5 rounded-full text-xs font-semibold ${ROLE_STYLES[message.role]}`}
+                      className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                        message.role === 'agent' && message.source === 'copilot'
+                          ? COPILOT_STYLE
+                          : ROLE_STYLES[message.role]
+                      }`}
                     >
-                      {ROLE_LABELS[message.role]}
+                      {senderLabel(message)}
                     </span>
                     <span
                       className={`px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS_STYLES[message.status]}`}

@@ -6,11 +6,14 @@
 import { API_ROOT, adminFetch } from './adminApi';
 
 export type BridgeRole = 'me' | 'agent';
+// مصدر الرسالة من ناحية الوكيل: Instinct (المساعد الأساسي) أو Copilot (أداة الترمينال).
+export type BridgeSource = 'instinct' | 'copilot';
 export type BridgeStatus = 'new' | 'seen' | 'answered';
 
 export interface BridgeMessage {
   _id: string;
   role: BridgeRole;
+  source?: BridgeSource;
   text: string;
   status: BridgeStatus;
   replyTo: string | null;
