@@ -12,7 +12,9 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import Pusher from 'pusher-js';
 import { useAdminAuth } from '../AdminGate';
+import { API_ROOT, getAdminPassword } from '@/lib/adminApi';
 import {
   deleteBridgeMessage,
   fetchBridgeMessages,
@@ -29,6 +31,13 @@ const PAGE_SIZE = 20;
 const AUTO_REFRESH_MS = 30 * 1000;
 // نفس حد الـschema في الباك اند، بنتحقق هنا كمان عشان الخطأ يبان قبل ما الطلب يتبعت.
 const MAX_TEXT_LENGTH = 20000;
+// بيانات Pusher العامة (مش سر): المفتاح والكلاستر بيتحطوا في متغيرات NEXT_PUBLIC
+// وقت البيلد. لو مش موجودين، الصفحة بتشتغل بالتحديث الدوري بس من غير ما تقع.
+const PUSHER_KEY = process.env.NEXT_PUBLIC_PUSHER_KEY;
+const PUSHER_CLUSTER = process.env.NEXT_PUBLIC_PUSHER_CLUSTER;
+// نفس اسم القناة الخاصة في الباك اند (pusher/bridgePusher.js).
+const PUSHER_CHANNEL = 'private-bridge-admin';
+const PUSHER_EVENT = 'bridge-update';
 
 const ROLE_LABELS: Record<BridgeRole, string> = { me: 'رمضان', agent: 'الوكيل' };
 const STATUS_LABELS: Record<BridgeStatus, string> = {
@@ -81,6 +90,7 @@ export default function AdminBridgePage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [markingId, setMarkingId] = useState<string | null>(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
+  const [live, setLive] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   // آخر نسخة من دالة الجلب، عشان الـinterval ما يشتغلش بنسخة قديمة من الـstate.
@@ -144,6 +154,36 @@ export default function AdminBridgePage() {
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [autoRefresh]);
+
+  // الاشتراك اللحظي: Pusher بيسأل الـauth endpoint اللي بيحميه باسورد الأدمن،
+  // وأي حدث bridge-update بيعيد جلب الليستة على طول. التحديث كل 30 ثانية بيفضل شغال
+  // كخطة احتياطية لو الاتصال فصل أو المتغيرات مش مضبوطة.
+  useEffect(() => {
+    if (!PUSHER_KEY || !PUSHER_CLUSTER) return;
+
+    const client = new Pusher(PUSHER_KEY, {
+      cluster: PUSHER_CLUSTER,
+      channelAuthorization: {
+        endpoint: `${API_ROOT}/bridge/pusher/auth`,
+        transport: 'ajax',
+        headers: { 'x-admin-password': getAdminPassword() },
+      },
+    });
+
+    const channel = client.subscribe(PUSHER_CHANNEL);
+    channel.bind('pusher:subscription_succeeded', () => setLive(true));
+    channel.bind('pusher:subscription_error', () => setLive(false));
+    channel.bind(PUSHER_EVENT, () => {
+      loadRef.current();
+    });
+
+    return () => {
+      channel.unbind_all();
+      client.unsubscribe(PUSHER_CHANNEL);
+      client.disconnect();
+      setLive(false);
+    };
+  }, []);
 
   const handleSend = async () => {
     const value = text.trim();
@@ -234,6 +274,17 @@ export default function AdminBridgePage() {
           </div>
 
           <div className="flex items-center gap-2">
+            <span
+              className={
+                live
+                  ? 'flex items-center gap-2 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 px-3 py-2 rounded-xl text-sm'
+                  : 'flex items-center gap-2 bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 px-3 py-2 rounded-xl text-sm'
+              }
+              title={live ? 'التحديث لحظي عن طريق Pusher' : 'مفيش اتصال لحظي — التحديث كل 30 ثانية'}
+            >
+              <span className={live ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-slate-400'} />
+              {live ? 'لحظي' : 'دوري'}
+            </span>
             <button
               onClick={() => loadMessages(page)}
               className="flex items-center gap-2 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-white px-4 py-2 rounded-xl transition-colors"
