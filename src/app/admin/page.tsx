@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { BookOpen, Folder, ChevronRight, LayoutDashboard, LogOut, MessageSquare } from 'lucide-react';
+import { BookOpen, Folder, ChevronRight, Inbox, LayoutDashboard, LogOut, MessageSquare } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAdminAuth } from './AdminGate';
 
@@ -45,6 +45,14 @@ export default function AdminDashboard() {
       href: '/admin/ai-chat',
       color: 'from-emerald-500 to-teal-600',
       bg: 'bg-emerald-50 dark:bg-emerald-900/20'
+    },
+    {
+      title: 'صندوق الرسايل',
+      description: 'الرسايل بينك وبين الوكيل (Copilot) والرد عليها',
+      icon: Inbox,
+      href: '/admin/bridge',
+      color: 'from-blue-500 to-indigo-600',
+      bg: 'bg-indigo-50 dark:bg-indigo-900/20'
     }
   ];
 
