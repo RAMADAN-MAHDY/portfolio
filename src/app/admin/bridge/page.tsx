@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import {
   CheckCheck,
   CornerUpLeft,
@@ -307,7 +307,7 @@ export default function AdminBridgePage() {
 
   // Enter لوحده = إرسال، Shift+Enter = سطر جديد.
   // على الموبايل (كيبورد لمسي) الإرسال يفضل بالزرار والـEnter ينزل سطر عادي.
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== 'Enter' || event.shiftKey) return;
     if (typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches) return;
 
