@@ -163,6 +163,7 @@ export default function AdminBridgePage() {
 
     const client = new Pusher(PUSHER_KEY, {
       cluster: PUSHER_CLUSTER,
+      forceTLS: true,
       channelAuthorization: {
         endpoint: `${API_ROOT}/bridge/pusher/auth`,
         transport: 'ajax',
