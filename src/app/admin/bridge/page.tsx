@@ -57,6 +57,14 @@ const STATUS_STYLES: Record<BridgeStatus, string> = {
   answered: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
 };
 
+// دمج الليستة الجديدة مع القديمة بنفس الـid، عشان العناصر اللي مش متغيرة تفضل هي هي
+// في الـDOM (مفيش unmount ولا رمشة) والجديد يتضاف في مكانه حسب الترتيب الزمني.
+function mergeMessages(incoming: BridgeMessage[]): BridgeMessage[] {
+  return [...incoming].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+}
+
 const emptyPagination: BridgeListResponse = {
   message: '',
   messages: [],
@@ -93,8 +101,13 @@ export default function AdminBridgePage() {
   const [live, setLive] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  // بنحفظ مكان السكرول وطول الليستة قبل التحديث الصامت عشان نرجّع المكان زي ما كان.
+  const scrollAnchorRef = useRef<{ top: number; height: number } | null>(null);
   // آخر نسخة من دالة الجلب، عشان الـinterval ما يشتغلش بنسخة قديمة من الـstate.
   const loadRef = useRef<() => void>(() => {});
+  // نسخة الجلب الصامت (من غير سبينر) اللي بيستخدمها الـinterval وأحداث Pusher.
+  const silentRef = useRef<() => void>(() => {});
 
   const showToast = useCallback((value: string) => {
     setToast(value);
@@ -123,11 +136,46 @@ export default function AdminBridgePage() {
     [roleFilter, statusFilter]
   );
 
+  // تحديث صامت: مفيش setLoading، مفيش مسح للّيستة، والفلاتر والصفحة زي ما هي.
+  // بيستخدمه حدث Pusher والتحديث الدوري، عشان ما يحصلش "رمشة" كل 30 ثانية.
+  const refreshSilently = useCallback(async () => {
+    const list = listRef.current;
+    const anchor = list ? { top: window.scrollY, height: list.scrollHeight } : null;
+    try {
+      const data = await fetchBridgeMessages({
+        page,
+        limit: PAGE_SIZE,
+        role: roleFilter,
+        status: statusFilter,
+      });
+      scrollAnchorRef.current = anchor;
+      setPagination(data);
+      setMessages(mergeMessages(data.messages));
+    } catch {
+      // صامت عن قصد: التحديث الدوري هيحاول تاني، ومش عايزين بانر خطأ يظهر لوحده.
+    }
+  }, [page, roleFilter, statusFilter]);
+
   useEffect(() => {
     loadRef.current = () => {
       void loadMessages(page);
     };
-  }, [loadMessages, page]);
+    silentRef.current = () => {
+      void refreshSilently();
+    };
+  }, [loadMessages, page, refreshSilently]);
+
+  // بعد ما الليستة تتغير، بنرجّع مكان السكرول لو المستخدم كان واقف تحت.
+  // لو هو في أول الصفحة، سايبين الرسايل الجديدة تظهر فوق عادي.
+  useEffect(() => {
+    const anchor = scrollAnchorRef.current;
+    const list = listRef.current;
+    scrollAnchorRef.current = null;
+    if (!anchor || !list) return;
+    if (anchor.top <= 80) return;
+    const delta = list.scrollHeight - anchor.height;
+    if (delta) window.scrollBy(0, delta);
+  }, [messages]);
 
   useEffect(() => {
     void loadMessages(page);
@@ -140,11 +188,11 @@ export default function AdminBridgePage() {
 
     const intervalId = window.setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
-      loadRef.current();
+      silentRef.current();
     }, AUTO_REFRESH_MS);
 
     const onVisibilityChange = () => {
-      if (typeof document !== 'undefined' && !document.hidden) loadRef.current();
+      if (typeof document !== 'undefined' && !document.hidden) silentRef.current();
     };
 
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -175,7 +223,8 @@ export default function AdminBridgePage() {
     channel.bind('pusher:subscription_succeeded', () => setLive(true));
     channel.bind('pusher:subscription_error', () => setLive(false));
     channel.bind(PUSHER_EVENT, () => {
-      loadRef.current();
+      // ممنوع إعادة تحميل كاملة هنا: تحديث صامت بس، عشان الصفحة ما ترمشش.
+      silentRef.current();
     });
 
     return () => {
@@ -416,7 +465,7 @@ export default function AdminBridgePage() {
               </p>
             </div>
           ) : (
-            <ul className="divide-y divide-slate-100 dark:divide-slate-700">
+            <ul ref={listRef} className="divide-y divide-slate-100 dark:divide-slate-700">
               {messages.map((message) => (
                 <li
                   key={message._id}
