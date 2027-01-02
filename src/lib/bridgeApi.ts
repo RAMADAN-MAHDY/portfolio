@@ -10,6 +10,13 @@ export type BridgeRole = 'me' | 'agent';
 export type BridgeSource = 'instinct' | 'copilot';
 export type BridgeStatus = 'new' | 'seen' | 'answered';
 
+export interface BridgeAttachment {
+  key: string;
+  name: string;
+  size: number;
+  type: string;
+}
+
 export interface BridgeMessage {
   _id: string;
   role: BridgeRole;
@@ -17,6 +24,7 @@ export interface BridgeMessage {
   text: string;
   status: BridgeStatus;
   replyTo: string | null;
+  attachments?: BridgeAttachment[];
   createdAt: string;
   updatedAt?: string;
 }
@@ -63,12 +71,15 @@ export async function fetchBridgeMessages(params: BridgeListParams = {}): Promis
 }
 
 // رمضان بيبعت رسالة للوكيل. replyTo اختياري، ولو موجود لازم يكون id رسالة موجودة.
+// المرفقات (لو فيه) بتيجي بعد ما ترفع على R2 وترجع { key, name, size, type }.
 export async function sendBridgeMessage(payload: {
   text: string;
   replyTo?: string | null;
+  attachments?: BridgeAttachment[];
 }): Promise<BridgeMessage> {
-  const body: { text: string; replyTo?: string } = { text: payload.text };
+  const body: { text: string; replyTo?: string; attachments?: BridgeAttachment[] } = { text: payload.text };
   if (payload.replyTo) body.replyTo = payload.replyTo;
+  if (payload.attachments && payload.attachments.length) body.attachments = payload.attachments;
 
   const response = await adminFetch(`${API_ROOT}/bridge/messages`, {
     method: 'POST',
@@ -107,4 +118,58 @@ export async function deleteBridgeMessage(id: string): Promise<void> {
   });
 
   await readJson<{ message: string }>(response);
+}
+
+// ---------------------------------------------------------------------------
+// المرفقات: السيرفر بيوقّع رابط رفع، والملف بيروح من المتصفح لـR2 مباشرة
+// عشان سقف 4.5 ميجا بتاع Vercel ما يبقاش عقبة.
+// ---------------------------------------------------------------------------
+
+export async function presignBridgeUpload(file: { name: string; size: number; type: string }): Promise<{
+  key: string;
+  uploadUrl: string;
+  expiresIn: number;
+}> {
+  const response = await adminFetch(`${API_ROOT}/bridge/attachments/admin-presign`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: file.name, size: file.size, type: file.type }),
+  });
+
+  return readJson<{ key: string; uploadUrl: string; expiresIn: number }>(response);
+}
+
+// بيرفع الملف فعليًا على R2 ويرجّع الوصف اللي بيتخزن مع الرسالة.
+export async function uploadBridgeFile(file: File): Promise<BridgeAttachment> {
+  const { key, uploadUrl } = await presignBridgeUpload({
+    name: file.name,
+    size: file.size,
+    type: file.type,
+  });
+
+  // الرابط موقّع لنوع المحتوى ده بالذات، فلازم نفس النوع في الهيدر.
+  const upload = await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': file.type },
+    body: file,
+  });
+
+  if (!upload.ok) {
+    throw new Error(`فشل رفع الملف (${upload.status}). جرّب تاني.`);
+  }
+
+  return { key, name: file.name, size: file.size, type: file.type };
+}
+
+// رابط تنزيل موقّع مؤقت للمرفق.
+export async function getBridgeAttachmentUrl(key: string, name?: string): Promise<string> {
+  const query = new URLSearchParams({ key });
+  if (name) query.set('name', name);
+
+  const response = await adminFetch(`${API_ROOT}/bridge/attachments/admin-url?${query.toString()}`, {
+    cache: 'no-store',
+  });
+
+  const data = await readJson<{ url: string }>(response);
+  return data.url;
 }

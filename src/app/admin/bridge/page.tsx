@@ -1,12 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import {
   CheckCheck,
   CornerUpLeft,
+  Download,
+  FileText,
   Inbox,
   Loader2,
   LogOut,
+  Paperclip,
   RefreshCw,
   Send,
   Trash2,
@@ -19,8 +22,11 @@ import {
   deleteAllBridgeMessages,
   deleteBridgeMessage,
   fetchBridgeMessages,
+  getBridgeAttachmentUrl,
   markBridgeMessageSeen,
   sendBridgeMessage,
+  uploadBridgeFile,
+  type BridgeAttachment,
   type BridgeListResponse,
   type BridgeMessage,
   type BridgeRole,
@@ -32,6 +38,43 @@ const PAGE_SIZE = 20;
 const AUTO_REFRESH_MS = 30 * 1000;
 // نفس حد الـschema في الباك اند، بنتحقق هنا كمان عشان الخطأ يبان قبل ما الطلب يتبعت.
 const MAX_TEXT_LENGTH = 20000;
+
+// نفس حدود السيرفر بالظبط: الفحص هنا عشان المستخدم يعرف المشكلة قبل الرفع،
+// والسيرفر بيفحص تاني لأنه هو صاحب القرار الأخير.
+const MAX_ATTACHMENTS = 5;
+const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+const ALLOWED_ATTACHMENT_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+  'application/pdf',
+  'text/plain',
+  'text/markdown',
+  'text/csv',
+  'application/json',
+  'application/zip',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+]);
+
+// حجم مقروء: 12.4 KB / 3.1 MB
+function formatBytes(bytes: number): string {
+  if (!bytes || bytes < 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+const isImageAttachment = (attachment: BridgeAttachment) => attachment.type.startsWith('image/');
 // بيانات Pusher العامة (مش سر): المفتاح والكلاستر بيتحطوا في متغيرات NEXT_PUBLIC
 // وقت البيلد. لو مش موجودين، الصفحة بتشتغل بالتحديث الدوري بس من غير ما تقع.
 const PUSHER_KEY = process.env.NEXT_PUBLIC_PUSHER_KEY;
@@ -87,6 +130,79 @@ function formatDate(value?: string) {
   return date.toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' });
 }
 
+// مرفق واحد جوه الرسالة: الصور بتظهر كمعاينة (بعد ما نجيب رابط موقّع)،
+// وأي حاجة تانية بتظهر باسمها وحجمها مع زرار تنزيل بيجيب الرابط وقت الضغط.
+function MessageAttachment({ attachment }: { attachment: BridgeAttachment }) {
+  const [url, setUrl] = useState('');
+  const [loading, setLoading] = useState(false);
+  const isImage = isImageAttachment(attachment);
+
+  // بنجيب الرابط الموقّع مرة واحدة عند الظهور للصور بس، عشان المعاينة تبان
+  // من غير ما نضرب السيرفر مع كل رسالة في الليستة.
+  useEffect(() => {
+    if (!isImage) return;
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const signed = await getBridgeAttachmentUrl(attachment.key, attachment.name);
+        if (!cancelled) setUrl(signed);
+      } catch {
+        // لو الرابط فشل، بنسيب المكان فاضي والزرار بيعيد المحاولة.
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [attachment.key, attachment.name, isImage]);
+
+  const openDownload = async () => {
+    setLoading(true);
+    try {
+      const signed = url || (await getBridgeAttachmentUrl(attachment.key, attachment.name));
+      setUrl(signed);
+      window.open(signed, '_blank', 'noopener,noreferrer');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-slate-200 dark:border-slate-600 overflow-hidden bg-slate-50 dark:bg-slate-700/40">
+      {isImage && url && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={url}
+          alt={attachment.name}
+          className="max-h-64 w-auto max-w-full object-contain bg-white dark:bg-slate-800"
+        />
+      )}
+
+      <div className="flex items-center justify-between gap-3 px-3 py-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <FileText size={16} className="shrink-0 text-slate-500 dark:text-slate-400" />
+          <span className="text-sm text-slate-700 dark:text-slate-200 truncate" title={attachment.name}>
+            {attachment.name}
+          </span>
+          <span className="text-xs text-slate-500 dark:text-slate-400 shrink-0">
+            {formatBytes(attachment.size)}
+          </span>
+        </div>
+
+        <button
+          onClick={openDownload}
+          disabled={loading}
+          className="flex items-center gap-1 text-sm text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 px-2 py-1 rounded-lg transition-colors disabled:opacity-50 shrink-0"
+        >
+          {loading ? <Loader2 className="animate-spin" size={14} /> : <Download size={14} />}
+          تنزيل
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminBridgePage() {
   const { logout } = useAdminAuth();
 
@@ -108,7 +224,15 @@ export default function AdminBridgePage() {
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [live, setLive] = useState(false);
 
+  // المرفقات المختارة قبل الإرسال: بنرفعها على طول ونسيب وصفها هنا،
+  // فالإرسال نفسه بيبقى لحظي. previewUrl بتتبني من الملف نفسه للعرض بس.
+  const [pendingAttachments, setPendingAttachments] = useState<
+    { attachment: BridgeAttachment; previewUrl: string }[]
+  >([]);
+  const [uploadingFiles, setUploadingFiles] = useState(false);
+
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
   // صوت النوتيفيكيشن: عنصر واحد بنعيد استخدامه، وبنفتكره كل id اتشغل عشان ما يتكررش.
   const notifyAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -316,6 +440,58 @@ export default function AdminBridgePage() {
     void handleSend();
   };
 
+  // اختيار ملفات للإرفاق: بنفحص النوع والحجم هنا الأول، وبعدها بنرفع على R2
+  // برابط موقّع (مش عن طريق السيرفر) عشان الحجم الكبير يعدّي.
+  const handleFilesPicked = async (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    // بنفضّي الحقل عشان اختيار نفس الملف تاني يشتغل عادي.
+    event.target.value = '';
+    if (!files.length) return;
+
+    const room = MAX_ATTACHMENTS - pendingAttachments.length;
+    if (room <= 0) {
+      setListError(`أقصى عدد مرفقات في الرسالة الواحدة ${MAX_ATTACHMENTS}.`);
+      return;
+    }
+
+    const accepted = files.slice(0, room);
+    if (files.length > room) {
+      setListError(`الحد ${MAX_ATTACHMENTS} مرفقات — هيرفع أول ${room} بس.`);
+    } else {
+      setListError('');
+    }
+
+    setUploadingFiles(true);
+    try {
+      for (const file of accepted) {
+        if (!ALLOWED_ATTACHMENT_TYPES.has(file.type)) {
+          setListError(`نوع الملف غير مسموح: ${file.name}`);
+          continue;
+        }
+        if (file.size > MAX_ATTACHMENT_BYTES) {
+          setListError(`الملف أكبر من ${formatBytes(MAX_ATTACHMENT_BYTES)}: ${file.name}`);
+          continue;
+        }
+
+        const attachment = await uploadBridgeFile(file);
+        const previewUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : '';
+        setPendingAttachments((current) => [...current, { attachment, previewUrl }]);
+      }
+    } catch (error) {
+      setListError(error instanceof Error ? error.message : 'فشل رفع الملف');
+    } finally {
+      setUploadingFiles(false);
+    }
+  };
+
+  const removePendingAttachment = (key: string) => {
+    setPendingAttachments((current) => {
+      const target = current.find((item) => item.attachment.key === key);
+      if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+      return current.filter((item) => item.attachment.key !== key);
+    });
+  };
+
   const handleSend = async () => {
     const value = text.trim();
     if (!value || sending) return;
@@ -328,9 +504,20 @@ export default function AdminBridgePage() {
     setSending(true);
     setListError('');
     try {
-      await sendBridgeMessage({ text: value, replyTo: replyTo?._id || null });
+      await sendBridgeMessage({
+        text: value,
+        replyTo: replyTo?._id || null,
+        attachments: pendingAttachments.map((item) => item.attachment),
+      });
       setText('');
       setReplyTo(null);
+      // بنفضّي المرفقات وبنحرّر روابط المعاينة من الذاكرة.
+      setPendingAttachments((current) => {
+        current.forEach((item) => {
+          if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+        });
+        return [];
+      });
       showToast('تم إرسال الرسالة');
       // بنرجع لأول صفحة لأن الأحدث هو اللي بيظهر فوق.
       if (page === 1) {
@@ -509,13 +696,78 @@ export default function AdminBridgePage() {
             className="w-full px-4 py-3 border border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none resize-y"
           />
 
+          {/* المرفقات المختارة قبل الإرسال: معاينة سريعة وإمكانية الإزالة */}
+          {(pendingAttachments.length > 0 || uploadingFiles) && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {pendingAttachments.map((item) => (
+                <div
+                  key={item.attachment.key}
+                  className="flex items-center gap-2 bg-slate-100 dark:bg-slate-700 rounded-xl px-2 py-1.5"
+                >
+                  {item.previewUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={item.previewUrl}
+                      alt={item.attachment.name}
+                      className="w-9 h-9 rounded-lg object-cover"
+                    />
+                  ) : (
+                    <FileText size={16} className="text-slate-500 dark:text-slate-300" />
+                  )}
+                  <span
+                    className="text-xs text-slate-700 dark:text-slate-200 max-w-[160px] truncate"
+                    title={item.attachment.name}
+                  >
+                    {item.attachment.name}
+                  </span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {formatBytes(item.attachment.size)}
+                  </span>
+                  <button
+                    onClick={() => removePendingAttachment(item.attachment.key)}
+                    className="p-1 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30"
+                    aria-label="إزالة المرفق"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              ))}
+
+              {uploadingFiles && (
+                <span className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                  <Loader2 className="animate-spin" size={14} />
+                  بيرفع…
+                </span>
+              )}
+            </div>
+          )}
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            className="hidden"
+            onChange={handleFilesPicked}
+          />
+
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-slate-500 dark:text-slate-400">
-              {text.trim().length} / {MAX_TEXT_LENGTH} حرف
-            </span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploadingFiles || pendingAttachments.length >= MAX_ATTACHMENTS}
+                className="flex items-center gap-1.5 text-sm text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 px-3 py-2 rounded-xl transition-colors disabled:opacity-50"
+              >
+                {uploadingFiles ? <Loader2 className="animate-spin" size={16} /> : <Paperclip size={16} />}
+                إرفاق
+              </button>
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                {text.trim().length} / {MAX_TEXT_LENGTH} حرف
+              </span>
+            </div>
             <button
               onClick={handleSend}
-              disabled={sending || !text.trim()}
+              disabled={sending || uploadingFiles || !text.trim()}
               className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white px-6 py-3 rounded-xl font-semibold transition-colors"
             >
               {sending ? <Loader2 className="animate-spin" size={18} /> : <Send size={18} />}
@@ -604,6 +856,14 @@ export default function AdminBridgePage() {
                   <p className="text-slate-800 dark:text-slate-100 whitespace-pre-wrap break-words">
                     {message.text}
                   </p>
+
+                  {message.attachments && message.attachments.length > 0 && (
+                    <div className="mt-3 flex flex-col gap-2 sm:max-w-md">
+                      {message.attachments.map((attachment) => (
+                        <MessageAttachment key={attachment.key} attachment={attachment} />
+                      ))}
+                    </div>
+                  )}
 
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <button
