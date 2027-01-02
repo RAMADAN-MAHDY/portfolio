@@ -165,6 +165,7 @@ export default function AdminBridgePage() {
       cluster: PUSHER_CLUSTER,
       channelAuthorization: {
         endpoint: `${API_ROOT}/bridge/pusher/auth`,
+        transport: 'ajax',
         headers: { 'x-admin-password': getAdminPassword() },
       },
     });
