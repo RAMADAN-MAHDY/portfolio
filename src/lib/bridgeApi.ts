@@ -123,17 +123,59 @@ export async function deleteBridgeMessage(id: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// المرفقات: الملف بيروح من المتصفح للسيرفر (multipart) والسيرفر بيرفعه على R2.
-// ده بديل الرفع المباشر برابط موقّع: الرفع المباشر كان محتاج قاعدة CORS على
-// الباكِت، وضبطها محتاج صلاحية إدارية على R2 مش موجودة. الثمن إن الملف بقى
-// بيعدّي على الـfunction، فسقفه 4 ميجا (Vercel بيرفض أي طلب أكبر من 4.5).
+// المرفقات: الصفحة بترفع الملف مباشرة على R2 برابط موقّع من السيرفر، فالبايتات
+// عمرها ما بتعدّي على الـfunction — يعني مفيش سقف 4.5 ميجا بتاع Vercel.
+// تحت فيه مسار بديل بيعدّي على السيرفر، للسقف الصغير أو لو الرفع المباشر اتقفل.
 // ---------------------------------------------------------------------------
 
-// نفس الرقم اللي في middleware/bridgeUpload.js — أي تغيير لازم يكون في الاتنين.
+// سقف المسار البديل (عن طريق السيرفر) — نفس الرقم في middleware/bridgeUpload.js.
 export const MAX_SERVER_UPLOAD_BYTES = 4 * 1024 * 1024;
 
-// بيرفع الملف فعليًا على R2 ويرجّع الوصف اللي بيتخزن مع الرسالة.
+export async function presignBridgeUpload(file: { name: string; size: number; type: string }): Promise<{
+  key: string;
+  uploadUrl: string;
+  expiresIn: number;
+}> {
+  const response = await adminFetch(`${API_ROOT}/bridge/attachments/admin-presign`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: file.name, size: file.size, type: file.type }),
+  });
+
+  return readJson<{ key: string; uploadUrl: string; expiresIn: number }>(response);
+}
+
+// بيرفع الملف مباشرة على R2 بالرابط الموقّع ويرجّع الوصف اللي بيتخزن مع الرسالة.
 export async function uploadBridgeFile(file: File): Promise<BridgeAttachment> {
+  const { key, uploadUrl } = await presignBridgeUpload({
+    name: file.name,
+    size: file.size,
+    type: file.type,
+  });
+
+  let upload: Response;
+  try {
+    // الرابط موقّع لنوع المحتوى ده بالذات، فلازم نفس النوع في الهيدر.
+    upload = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': file.type },
+      body: file,
+    });
+  } catch {
+    // الفشل هنا شبكة أو CORS: الطلب نفسه ما وصلش R2، مش إن R2 رفضه.
+    throw new Error('مقدرتش أوصل للتخزين مباشرة من المتصفح (شبكة أو CORS). جرّب تاني.');
+  }
+
+  if (!upload.ok) {
+    throw new Error(`رفض التخزين الملف (${upload.status}). جرّب تاني.`);
+  }
+
+  return { key, name: file.name, size: file.size, type: file.type };
+}
+
+// خطة بديلة: الملف بيعدي على السيرفر (multipart) وهو اللي يرفعه على R2.
+// سقفها 4 ميجا بس لأن Vercel بيرفض أي طلب أكبر من 4.5 ميجا.
+export async function uploadBridgeFileViaServer(file: File): Promise<BridgeAttachment> {
   const form = new FormData();
   form.append('file', file);
 
