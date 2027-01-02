@@ -778,6 +778,12 @@ export default function AdminBridgePage() {
                       )}
                     </div>
 
+                    {message.seenBy && message.seenBy.length > 0 && (
+                      <div className="mt-0.5 px-1 text-[10px] text-slate-400 dark:text-slate-500">
+                        قرأها: {message.seenBy.map((reader) => (reader === 'copilot' ? 'Copilot' : 'Instinct')).join(' و ')}
+                      </div>
+                    )}
+
                     <div className="mt-1 flex items-center gap-1 px-1">
                       <button
                         onClick={() => startReply(message)}

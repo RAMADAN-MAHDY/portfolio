@@ -25,6 +25,8 @@ export interface BridgeMessage {
   status: BridgeStatus;
   replyTo: string | null;
   attachments?: BridgeAttachment[];
+  // مين قرأ الرسالة: instinct و/أو copilot
+  seenBy?: BridgeSource[];
   createdAt: string;
   updatedAt?: string;
 }
