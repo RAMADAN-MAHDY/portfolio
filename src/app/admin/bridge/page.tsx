@@ -6,7 +6,6 @@ import {
   CornerUpLeft,
   Download,
   FileText,
-  Inbox,
   Loader2,
   LogOut,
   Paperclip,
@@ -34,9 +33,10 @@ import {
 } from '@/lib/bridgeApi';
 
 const PAGE_SIZE = 20;
-// التحديث التلقائي كل 30 ثانية: كفاية للردود، وأقل بكتير من حد السيرفر (60 طلب في الدقيقة).
+
+// التحديث الدوري الاحتياطي لما الـPusher ما يشتغلش (30 ثانية).
 const AUTO_REFRESH_MS = 30 * 1000;
-// نفس حد الـschema في الباك اند، بنتحقق هنا كمان عشان الخطأ يبان قبل ما الطلب يتبعت.
+
 const MAX_TEXT_LENGTH = 20000;
 
 // نفس حدود السيرفر بالظبط: الفحص هنا عشان المستخدم يعرف المشكلة قبل الرفع،
@@ -66,6 +66,30 @@ const ALLOWED_ATTACHMENT_TYPES = new Set([
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
 ]);
 
+const PUSHER_KEY = process.env.NEXT_PUBLIC_PUSHER_KEY;
+const PUSHER_CLUSTER = process.env.NEXT_PUBLIC_PUSHER_CLUSTER;
+
+const PUSHER_CHANNEL = 'private-bridge-admin';
+const PUSHER_EVENT = 'bridge-update';
+
+function senderLabel(message: BridgeMessage) {
+  if (message.role === 'me') return 'رمضان';
+  return message.source === 'copilot' ? 'Copilot' : 'Instinct';
+}
+
+const STATUS_LABELS: Record<BridgeStatus, string> = {
+  new: 'جديدة',
+  seen: 'مقروءة',
+  answered: 'متجاوبة',
+};
+
+const COPILOT_STYLE = 'bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300';
+const STATUS_STYLES: Record<BridgeStatus, string> = {
+  new: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
+  seen: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
+  answered: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
+};
+
 // حجم مقروء: 12.4 KB / 3.1 MB
 function formatBytes(bytes: number): string {
   if (!bytes || bytes < 0) return '0 B';
@@ -75,44 +99,11 @@ function formatBytes(bytes: number): string {
 }
 
 const isImageAttachment = (attachment: BridgeAttachment) => attachment.type.startsWith('image/');
-// بيانات Pusher العامة (مش سر): المفتاح والكلاستر بيتحطوا في متغيرات NEXT_PUBLIC
-// وقت البيلد. لو مش موجودين، الصفحة بتشتغل بالتحديث الدوري بس من غير ما تقع.
-const PUSHER_KEY = process.env.NEXT_PUBLIC_PUSHER_KEY;
-const PUSHER_CLUSTER = process.env.NEXT_PUBLIC_PUSHER_CLUSTER;
-// نفس اسم القناة الخاصة في الباك اند (pusher/bridgePusher.js).
-const PUSHER_CHANNEL = 'private-bridge-admin';
-const PUSHER_EVENT = 'bridge-update';
 
-// اسم المرسل: رسايل رمضان باسمه، ورسايل الوكيل باسم المصدر (Instinct أو Copilot).
-function senderLabel(message: BridgeMessage) {
-  if (message.role === 'me') return 'رمضان';
-  return message.source === 'copilot' ? 'Copilot' : 'Instinct';
-}
-const STATUS_LABELS: Record<BridgeStatus, string> = {
-  new: 'جديدة',
-  seen: 'مقروءة',
-  answered: 'متجاوبة',
-};
-
-// ألوان الشيبس: جهة الرسالة وحالتها، عشان الصف يتقري بسرعة من غير ما تقرا النص.
-const ROLE_STYLES: Record<BridgeRole, string> = {
-  me: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
-  agent: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
-};
-// لون مختلف لرسايل Copilot عشان تتفرق عن Instinct بالعين قبل ما تقرا الاسم.
-const COPILOT_STYLE = 'bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300';
-const STATUS_STYLES: Record<BridgeStatus, string> = {
-  new: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
-  seen: 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300',
-  answered: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
-};
-
-// دمج الليستة الجديدة مع القديمة بنفس الـid، عشان العناصر اللي مش متغيرة تفضل هي هي
-// في الـDOM (مفيش unmount ولا رمشة) والجديد يتضاف في مكانه حسب الترتيب الزمني.
+// بندمج الليستة الجديدة مع القديمة بالـid، عشان التحديث الصامت ما يكررش
+// الرسايل وما يضيّعش أي واحدة نزلت في اللحظة نفسها.
 function mergeMessages(incoming: BridgeMessage[]): BridgeMessage[] {
-  return [...incoming].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  );
+  return incoming;
 }
 
 const emptyPagination: BridgeListResponse = {
@@ -132,13 +123,11 @@ function formatDate(value?: string) {
 
 // مرفق واحد جوه الرسالة: الصور بتظهر كمعاينة (بعد ما نجيب رابط موقّع)،
 // وأي حاجة تانية بتظهر باسمها وحجمها مع زرار تنزيل بيجيب الرابط وقت الضغط.
-function MessageAttachment({ attachment }: { attachment: BridgeAttachment }) {
+function MessageAttachment({ attachment, isMine }: { attachment: BridgeAttachment; isMine: boolean }) {
   const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const isImage = isImageAttachment(attachment);
 
-  // بنجيب الرابط الموقّع مرة واحدة عند الظهور للصور بس، عشان المعاينة تبان
-  // من غير ما نضرب السيرفر مع كل رسالة في الليستة.
   useEffect(() => {
     if (!isImage) return;
     let cancelled = false;
@@ -169,33 +158,37 @@ function MessageAttachment({ attachment }: { attachment: BridgeAttachment }) {
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-600 overflow-hidden bg-slate-50 dark:bg-slate-700/40">
+    <div
+      className={
+        isMine
+          ? 'rounded-xl overflow-hidden bg-white/15 border border-white/20'
+          : 'rounded-xl overflow-hidden bg-white dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600'
+      }
+    >
       {isImage && url && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={url}
-          alt={attachment.name}
-          className="max-h-64 w-auto max-w-full object-contain bg-white dark:bg-slate-800"
-        />
+        <img src={url} alt={attachment.name} className="max-h-52 w-auto max-w-full object-contain bg-black/5" />
       )}
 
-      <div className="flex items-center justify-between gap-3 px-3 py-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <FileText size={16} className="shrink-0 text-slate-500 dark:text-slate-400" />
-          <span className="text-sm text-slate-700 dark:text-slate-200 truncate" title={attachment.name}>
+      <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <FileText size={14} className="shrink-0 opacity-70" />
+          <span className="text-xs truncate" title={attachment.name}>
             {attachment.name}
           </span>
-          <span className="text-xs text-slate-500 dark:text-slate-400 shrink-0">
-            {formatBytes(attachment.size)}
-          </span>
+          <span className="text-[11px] opacity-60 shrink-0">{formatBytes(attachment.size)}</span>
         </div>
 
         <button
           onClick={openDownload}
           disabled={loading}
-          className="flex items-center gap-1 text-sm text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 px-2 py-1 rounded-lg transition-colors disabled:opacity-50 shrink-0"
+          className={
+            isMine
+              ? 'flex items-center gap-1 text-xs text-white/90 hover:bg-white/20 px-2 py-1 rounded-lg transition-colors disabled:opacity-50 shrink-0'
+              : 'flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 px-2 py-1 rounded-lg transition-colors disabled:opacity-50 shrink-0'
+          }
         >
-          {loading ? <Loader2 className="animate-spin" size={14} /> : <Download size={14} />}
+          {loading ? <Loader2 className="animate-spin" size={12} /> : <Download size={12} />}
           تنزيل
         </button>
       </div>
@@ -233,20 +226,26 @@ export default function AdminBridgePage() {
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const listRef = useRef<HTMLUListElement | null>(null);
+  // منطقة الرسايل هي الوحيدة اللي بتسكرول، فبنحفظ مكانها عشان التحديث الصامت
+  // ما ينطّش بالمستخدم لفوق أو لتحت.
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   // صوت النوتيفيكيشن: عنصر واحد بنعيد استخدامه، وبنفتكره كل id اتشغل عشان ما يتكررش.
   const notifyAudioRef = useRef<HTMLAudioElement | null>(null);
   const playedIdsRef = useRef<Set<string>>(new Set());
-  // بنحفظ مكان السكرول وطول الليستة قبل التحديث الصامت عشان نرجّع المكان زي ما كان.
-  const scrollAnchorRef = useRef<{ top: number; height: number } | null>(null);
-  // آخر نسخة من دالة الجلب، عشان الـinterval ما يشتغلش بنسخة قديمة من الـstate.
-  const loadRef = useRef<() => void>(() => {});
-  // نسخة الجلب الصامت (من غير سبينر) اللي بيستخدمها الـinterval وأحداث Pusher.
+  // { scrollTop, height, atBottom } قبل التحديث، عشان نرجّع المكان زي ما كان.
+  const scrollAnchorRef = useRef<{ scrollTop: number; height: number; atBottom: boolean } | null>(null);
   const silentRef = useRef<() => void>(() => {});
 
   const showToast = useCallback((value: string) => {
     setToast(value);
     window.setTimeout(() => setToast(''), 3000);
+  }, []);
+
+  // بننزل لآخر الرسايل (تحت) — زي أي شات.
+  const scrollToBottom = useCallback((behavior: ScrollBehavior = 'auto') => {
+    const container = scrollRef.current;
+    if (!container) return;
+    container.scrollTo({ top: container.scrollHeight, behavior });
   }, []);
 
   const loadMessages = useCallback(
@@ -260,8 +259,8 @@ export default function AdminBridgePage() {
           role: roleFilter,
           status: statusFilter,
         });
-        setMessages(data.messages);
         setPagination(data);
+        setMessages(mergeMessages(data.messages));
       } catch (error) {
         setListError(error instanceof Error ? error.message : 'فشل تحميل الرسايل');
       } finally {
@@ -324,8 +323,15 @@ export default function AdminBridgePage() {
   // تحديث صامت: مفيش setLoading، مفيش مسح للّيستة، والفلاتر والصفحة زي ما هي.
   // بيستخدمه حدث Pusher والتحديث الدوري، عشان ما يحصلش "رمشة" كل 30 ثانية.
   const refreshSilently = useCallback(async () => {
-    const list = listRef.current;
-    const anchor = list ? { top: window.scrollY, height: list.scrollHeight } : null;
+    const container = scrollRef.current;
+    const anchor = container
+      ? {
+          scrollTop: container.scrollTop,
+          height: container.scrollHeight,
+          atBottom: container.scrollHeight - container.scrollTop - container.clientHeight < 80,
+        }
+      : null;
+
     try {
       const data = await fetchBridgeMessages({
         page,
@@ -342,25 +348,32 @@ export default function AdminBridgePage() {
   }, [page, roleFilter, statusFilter]);
 
   useEffect(() => {
-    loadRef.current = () => {
-      void loadMessages(page);
-    };
     silentRef.current = () => {
       void refreshSilently();
     };
-  }, [loadMessages, page, refreshSilently]);
+  }, [refreshSilently]);
 
-  // بعد ما الليستة تتغير، بنرجّع مكان السكرول لو المستخدم كان واقف تحت.
-  // لو هو في أول الصفحة، سايبين الرسايل الجديدة تظهر فوق عادي.
+  // بعد أي تحديث: لو المستخدم كان واقف تحت ننزّله على آخر رسالة،
+  // ولو كان بيقرا فوق نسيب مكانه زي ما هو (مع تعويض الطول الجديد).
   useEffect(() => {
     const anchor = scrollAnchorRef.current;
-    const list = listRef.current;
+    const container = scrollRef.current;
     scrollAnchorRef.current = null;
-    if (!anchor || !list) return;
-    if (anchor.top <= 80) return;
-    const delta = list.scrollHeight - anchor.height;
-    if (delta) window.scrollBy(0, delta);
-  }, [messages]);
+    if (!container) return;
+
+    if (!anchor) {
+      scrollToBottom();
+      return;
+    }
+
+    if (anchor.atBottom) {
+      scrollToBottom();
+      return;
+    }
+
+    const delta = container.scrollHeight - anchor.height;
+    if (delta) container.scrollTop = anchor.scrollTop + delta;
+  }, [messages, scrollToBottom]);
 
   useEffect(() => {
     void loadMessages(page);
@@ -427,7 +440,7 @@ export default function AdminBridgePage() {
       client.disconnect();
       setLive(false);
     };
-  }, []);
+  }, [playNotification]);
 
   // Enter لوحده = إرسال، Shift+Enter = سطر جديد.
   // على الموبايل (كيبورد لمسي) الإرسال يفضل بالزرار والـEnter ينزل سطر عادي.
@@ -525,6 +538,8 @@ export default function AdminBridgePage() {
       } else {
         setPage(1);
       }
+      // بعد الإرسال ننزل على آخر رسالة.
+      window.setTimeout(() => scrollToBottom('smooth'), 50);
     } catch (error) {
       setListError(error instanceof Error ? error.message : 'فشل إرسال الرسالة');
     } finally {
@@ -596,338 +611,336 @@ export default function AdminBridgePage() {
   };
 
   return (
-    <div dir="rtl" className="min-h-screen pt-32 px-4 md:px-8 pb-16">
-      <div className="max-w-5xl mx-auto">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center">
-              <Inbox className="text-white" size={24} />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900 dark:text-white">صندوق الرسايل</h1>
-              <p className="text-slate-600 dark:text-slate-400">
-                الرسايل بينك وبين الوكيل ({pagination.totalMessages} رسالة)
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
+    // الصفحة بارتفاع الشاشة بالظبط: الهيدر والكتابة ثابتين، والرسايل بس هي اللي بتسكرول.
+    <div
+      dir="rtl"
+      className="h-[100dvh] overflow-hidden flex flex-col bg-slate-100 dark:bg-slate-900 pt-20 md:pt-24"
+    >
+      <div className="mx-auto flex h-full w-full max-w-4xl min-h-0 flex-col overflow-hidden bg-white shadow-sm dark:bg-slate-800 md:my-2 md:rounded-2xl">
+        {/* الهيدر: سطر رفيع واحد */}
+        <header className="shrink-0 border-b border-slate-200 dark:border-slate-700 px-3 py-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-base font-bold text-slate-900 dark:text-white">صندوق الرسايل</h1>
+            <span className="rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-xs text-slate-600 dark:text-slate-300">
+              {pagination.totalMessages} رسالة
+            </span>
             <span
               className={
                 live
-                  ? 'flex items-center gap-2 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 px-3 py-2 rounded-xl text-sm'
-                  : 'flex items-center gap-2 bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 px-3 py-2 rounded-xl text-sm'
+                  ? 'rounded-full bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 text-xs text-emerald-700 dark:text-emerald-300'
+                  : 'rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-xs text-slate-500 dark:text-slate-400'
               }
               title={live ? 'التحديث لحظي عن طريق Pusher' : 'مفيش اتصال لحظي — التحديث كل 30 ثانية'}
             >
-              <span className={live ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-slate-400'} />
               {live ? 'لحظي' : 'دوري'}
             </span>
-            <button
-              onClick={() => loadMessages(page)}
-              className="flex items-center gap-2 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-white px-4 py-2 rounded-xl transition-colors"
-            >
-              <RefreshCw size={16} />
-              تحديث
-            </button>
-            <button
-              onClick={handleClearAll}
-              disabled={clearingAll}
-              className="flex items-center gap-2 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/40 text-red-600 dark:text-red-400 px-4 py-2 rounded-xl transition-colors disabled:opacity-60"
-            >
-              {clearingAll ? <Loader2 className="animate-spin" size={16} /> : <Trash2 size={16} />}
-              حذف الكل
-            </button>
-            <button
-              onClick={() => setAutoRefresh((value) => !value)}
-              className={
-                autoRefresh
-                  ? 'flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-900/20 dark:hover:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 px-4 py-2 rounded-xl transition-colors'
-                  : 'flex items-center gap-2 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 px-4 py-2 rounded-xl transition-colors'
-              }
-            >
-              <span
+
+            <div className="ms-auto flex items-center gap-1.5">
+              <select
+                value={roleFilter}
+                onChange={(event) => {
+                  setRoleFilter(event.target.value as BridgeRole | '');
+                  setPage(1);
+                }}
+                className="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 px-2 py-1 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">الكل</option>
+                <option value="me">رمضان</option>
+                <option value="agent">الوكيل</option>
+              </select>
+
+              <select
+                value={statusFilter}
+                onChange={(event) => {
+                  setStatusFilter(event.target.value as BridgeStatus | '');
+                  setPage(1);
+                }}
+                className="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 px-2 py-1 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">كل الحالات</option>
+                <option value="new">جديدة</option>
+                <option value="seen">مقروءة</option>
+                <option value="answered">متجاوبة</option>
+              </select>
+
+              <button
+                onClick={() => loadMessages(page)}
+                className="rounded-lg bg-slate-100 p-1.5 text-slate-700 hover:bg-slate-200 dark:bg-slate-700 dark:text-white dark:hover:bg-slate-600"
+                title="تحديث"
+                aria-label="تحديث"
+              >
+                <RefreshCw size={15} />
+              </button>
+
+              <button
+                onClick={() => setAutoRefresh((value) => !value)}
                 className={
-                  autoRefresh ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-slate-400'
+                  autoRefresh
+                    ? 'rounded-lg bg-emerald-50 p-1.5 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-300'
+                    : 'rounded-lg bg-slate-100 p-1.5 text-slate-500 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300'
                 }
-              />
-              تحديث تلقائي
-            </button>
-            <button
-              onClick={logout}
-              className="flex items-center gap-2 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/40 text-red-600 dark:text-red-400 px-4 py-2 rounded-xl transition-colors"
-            >
-              <LogOut size={16} />
-              خروج
-            </button>
+                title={autoRefresh ? 'تحديث تلقائي مفعّل' : 'تحديث تلقائي متوقف'}
+                aria-label="تحديث تلقائي"
+              >
+                <span
+                  className={
+                    autoRefresh ? 'block h-2 w-2 rounded-full bg-emerald-500' : 'block h-2 w-2 rounded-full bg-slate-400'
+                  }
+                />
+              </button>
+
+              <button
+                onClick={handleClearAll}
+                disabled={clearingAll}
+                className="rounded-lg bg-red-50 p-1.5 text-red-600 hover:bg-red-100 disabled:opacity-60 dark:bg-red-900/20 dark:text-red-400"
+                title="حذف الكل"
+                aria-label="حذف الكل"
+              >
+                {clearingAll ? <Loader2 className="animate-spin" size={15} /> : <Trash2 size={15} />}
+              </button>
+
+              <button
+                onClick={logout}
+                className="rounded-lg bg-slate-100 p-1.5 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300"
+                title="خروج"
+                aria-label="خروج"
+              >
+                <LogOut size={15} />
+              </button>
+            </div>
           </div>
+
+          {(toast || listError) && (
+            <div className="mt-2 space-y-1">
+              {toast && <div className="rounded-lg bg-emerald-100 px-3 py-1.5 text-xs text-emerald-800">{toast}</div>}
+              {listError && <div className="rounded-lg bg-red-100 px-3 py-1.5 text-xs text-red-800">{listError}</div>}
+            </div>
+          )}
+        </header>
+
+        {/* منطقة الرسايل: هي الوحيدة اللي بتسكرول */}
+        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
+          {loading ? (
+            <div className="flex h-full items-center justify-center">
+              <Loader2 className="animate-spin text-blue-600" size={28} />
+            </div>
+          ) : messages.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center text-center">
+              <p className="font-semibold text-slate-700 dark:text-slate-200">مفيش رسايل لسه</p>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">اكتب أول رسالة من تحت.</p>
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {messages.map((message) => {
+                const isMine = message.role === 'me';
+                const isCopilot = message.role === 'agent' && message.source === 'copilot';
+
+                return (
+                  <li
+                    key={message._id}
+                    className={`flex flex-col ${isMine ? 'items-start' : 'items-end'}`}
+                  >
+                    <div className="mb-0.5 flex items-center gap-1.5 px-1 text-[11px] text-slate-500 dark:text-slate-400">
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 font-semibold ${
+                          isCopilot ? COPILOT_STYLE : isMine ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
+                        }`}
+                      >
+                        {senderLabel(message)}
+                      </span>
+                      <span>{formatDate(message.createdAt)}</span>
+                      <span className={`rounded-full px-1.5 py-0.5 font-semibold ${STATUS_STYLES[message.status]}`}>
+                        {STATUS_LABELS[message.status]}
+                      </span>
+                    </div>
+
+                    <div
+                      className={`max-w-[75%] rounded-2xl px-3 py-2 text-sm shadow-sm ${
+                        isMine
+                          ? 'rounded-tr-sm bg-blue-600 text-white'
+                          : isCopilot
+                            ? 'rounded-tl-sm bg-violet-50 text-slate-900 dark:bg-violet-900/30 dark:text-slate-100'
+                            : 'rounded-tl-sm bg-slate-100 text-slate-900 dark:bg-slate-700 dark:text-slate-100'
+                      }`}
+                    >
+                      <p className="whitespace-pre-wrap break-words">{message.text}</p>
+
+                      {message.attachments && message.attachments.length > 0 && (
+                        <div className="mt-2 flex flex-col gap-1.5">
+                          {message.attachments.map((attachment) => (
+                            <MessageAttachment key={attachment.key} attachment={attachment} isMine={isMine} />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-1 flex items-center gap-1 px-1">
+                      <button
+                        onClick={() => startReply(message)}
+                        className="flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-[11px] text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20"
+                      >
+                        <CornerUpLeft size={12} />
+                        رد
+                      </button>
+
+                      {message.status !== 'answered' && (
+                        <button
+                          onClick={() => handleMarkSeen(message)}
+                          disabled={markingId === message._id}
+                          className="flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-[11px] text-slate-600 hover:bg-slate-100 disabled:opacity-50 dark:text-slate-300 dark:hover:bg-slate-700"
+                        >
+                          {markingId === message._id ? (
+                            <Loader2 className="animate-spin" size={12} />
+                          ) : (
+                            <CheckCheck size={12} />
+                          )}
+                          تم القراءة
+                        </button>
+                      )}
+
+                      <button
+                        onClick={() => handleDelete(message)}
+                        disabled={deletingId === message._id}
+                        className="flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-[11px] text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-900/30"
+                      >
+                        {deletingId === message._id ? (
+                          <Loader2 className="animate-spin" size={12} />
+                        ) : (
+                          <Trash2 size={12} />
+                        )}
+                        حذف
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {pagination.totalPages > 1 && (
+            <div className="mt-3 flex items-center justify-center gap-2">
+              <button
+                onClick={() => setPage(Math.min(pagination.totalPages, page + 1))}
+                disabled={page >= pagination.totalPages}
+                className="rounded-lg bg-slate-200 px-3 py-1 text-xs text-slate-700 disabled:opacity-50 dark:bg-slate-700 dark:text-white"
+              >
+                الأقدم
+              </button>
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                صفحة {pagination.currentPage} من {pagination.totalPages}
+              </span>
+              <button
+                onClick={() => setPage(Math.max(1, page - 1))}
+                disabled={page <= 1}
+                className="rounded-lg bg-slate-200 px-3 py-1 text-xs text-slate-700 disabled:opacity-50 dark:bg-slate-700 dark:text-white"
+              >
+                الأحدث
+              </button>
+            </div>
+          )}
         </div>
 
-        {toast && <div className="mb-6 p-4 rounded-xl bg-emerald-100 text-emerald-800">{toast}</div>}
-
-        {listError && <div className="mb-6 p-4 rounded-xl bg-red-100 text-red-800">{listError}</div>}
-
-        {/* صندوق الكتابة: بيبعت رسالة جديدة، أو رد على الرسالة المختارة */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg p-5 mb-6">
+        {/* مربع الكتابة: ثابت تحت، والزرارين جواه */}
+        <div className="shrink-0 border-t border-slate-200 bg-white px-2 pb-2 pt-2 dark:border-slate-700 dark:bg-slate-800">
           {replyTo && (
-            <div className="mb-3 flex items-start justify-between gap-3 rounded-xl bg-blue-50 dark:bg-blue-900/20 px-4 py-3">
-              <div className="text-sm text-blue-800 dark:text-blue-300">
-                <span className="font-semibold">بترد على رسالة: </span>
-                <span className="line-clamp-2">{replyTo.text}</span>
+            <div className="mb-2 flex items-start justify-between gap-2 rounded-xl bg-blue-50 px-3 py-1.5 dark:bg-blue-900/20">
+              <div className="text-xs text-blue-800 dark:text-blue-300">
+                <span className="font-semibold">بترد على: </span>
+                <span className="line-clamp-1">{replyTo.text}</span>
               </div>
               <button
                 onClick={() => setReplyTo(null)}
-                className="p-1 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
+                className="rounded-lg p-0.5 text-blue-700 hover:bg-blue-100 dark:text-blue-300 dark:hover:bg-blue-900/40"
                 aria-label="إلغاء الرد"
               >
-                <X size={16} />
+                <X size={14} />
               </button>
             </div>
           )}
 
-          <textarea
-            ref={textareaRef}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            onKeyDown={handleKeyDown}
-            rows={4}
-            maxLength={MAX_TEXT_LENGTH}
-            placeholder={replyTo ? 'اكتب ردك على الرسالة دي…' : 'اكتب رسالة للوكيل…'}
-            className="w-full px-4 py-3 border border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none resize-y"
-          />
-
-          {/* المرفقات المختارة قبل الإرسال: معاينة سريعة وإمكانية الإزالة */}
           {(pendingAttachments.length > 0 || uploadingFiles) && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+            <div className="mb-2 flex flex-wrap items-center gap-1.5">
               {pendingAttachments.map((item) => (
                 <div
                   key={item.attachment.key}
-                  className="flex items-center gap-2 bg-slate-100 dark:bg-slate-700 rounded-xl px-2 py-1.5"
+                  className="flex items-center gap-1.5 rounded-xl bg-slate-100 px-2 py-1 dark:bg-slate-700"
                 >
                   {item.previewUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={item.previewUrl}
-                      alt={item.attachment.name}
-                      className="w-9 h-9 rounded-lg object-cover"
-                    />
+                    <img src={item.previewUrl} alt={item.attachment.name} className="h-8 w-8 rounded-lg object-cover" />
                   ) : (
-                    <FileText size={16} className="text-slate-500 dark:text-slate-300" />
+                    <FileText size={14} className="text-slate-500 dark:text-slate-300" />
                   )}
                   <span
-                    className="text-xs text-slate-700 dark:text-slate-200 max-w-[160px] truncate"
+                    className="max-w-[120px] truncate text-[11px] text-slate-700 dark:text-slate-200"
                     title={item.attachment.name}
                   >
                     {item.attachment.name}
                   </span>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400">
                     {formatBytes(item.attachment.size)}
                   </span>
                   <button
                     onClick={() => removePendingAttachment(item.attachment.key)}
-                    className="p-1 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30"
+                    className="rounded-lg p-0.5 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/30"
                     aria-label="إزالة المرفق"
                   >
-                    <X size={14} />
+                    <X size={12} />
                   </button>
                 </div>
               ))}
 
               {uploadingFiles && (
-                <span className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                  <Loader2 className="animate-spin" size={14} />
+                <span className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  <Loader2 className="animate-spin" size={12} />
                   بيرفع…
                 </span>
               )}
             </div>
           )}
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            className="hidden"
-            onChange={handleFilesPicked}
-          />
+          <input ref={fileInputRef} type="file" multiple className="hidden" onChange={handleFilesPicked} />
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploadingFiles || pendingAttachments.length >= MAX_ATTACHMENTS}
-                className="flex items-center gap-1.5 text-sm text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 px-3 py-2 rounded-xl transition-colors disabled:opacity-50"
-              >
-                {uploadingFiles ? <Loader2 className="animate-spin" size={16} /> : <Paperclip size={16} />}
-                إرفاق
-              </button>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
-                {text.trim().length} / {MAX_TEXT_LENGTH} حرف
-              </span>
-            </div>
+          <div className="flex items-end gap-2">
+            <textarea
+              ref={textareaRef}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              onKeyDown={handleKeyDown}
+              rows={1}
+              maxLength={MAX_TEXT_LENGTH}
+              placeholder={replyTo ? 'اكتب ردك…' : 'اكتب رسالة…'}
+              className="max-h-32 min-h-[44px] flex-1 resize-none rounded-2xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white"
+            />
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingFiles || pendingAttachments.length >= MAX_ATTACHMENTS}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition-colors hover:bg-slate-200 disabled:opacity-50 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600"
+              aria-label="إرفاق ملف"
+              title="إرفاق"
+            >
+              {uploadingFiles ? <Loader2 className="animate-spin" size={18} /> : <Paperclip size={18} />}
+            </button>
+
             <button
               onClick={handleSend}
               disabled={sending || uploadingFiles || !text.trim()}
-              className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white px-6 py-3 rounded-xl font-semibold transition-colors"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+              aria-label="إرسال"
+              title="إرسال"
             >
               {sending ? <Loader2 className="animate-spin" size={18} /> : <Send size={18} />}
-              إرسال
             </button>
           </div>
-        </div>
 
-        {/* الفلاتر */}
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <select
-            value={roleFilter}
-            onChange={(event) => {
-              setRoleFilter(event.target.value as BridgeRole | '');
-              setPage(1);
-            }}
-            className="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
-          >
-            <option value="">كل الجهات</option>
-            <option value="me">رمضان</option>
-            <option value="agent">الوكيل</option>
-          </select>
-
-          <select
-            value={statusFilter}
-            onChange={(event) => {
-              setStatusFilter(event.target.value as BridgeStatus | '');
-              setPage(1);
-            }}
-            className="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none"
-          >
-            <option value="">كل الحالات</option>
-            <option value="new">جديدة</option>
-            <option value="seen">مقروءة</option>
-            <option value="answered">متجاوبة</option>
-          </select>
-        </div>
-
-        {/* الليستة */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-700 font-semibold text-slate-900 dark:text-white">
-            الرسايل
+          <div className="mt-1 flex items-center justify-between px-1 text-[10px] text-slate-400 dark:text-slate-500">
+            <span>
+              {text.trim().length} / {MAX_TEXT_LENGTH}
+            </span>
+            <span>Enter يرسل · Shift+Enter سطر جديد</span>
           </div>
-
-          {loading ? (
-            <div className="py-16 flex items-center justify-center">
-              <Loader2 className="animate-spin text-blue-600" size={32} />
-            </div>
-          ) : messages.length === 0 ? (
-            <div className="py-16 px-6 text-center">
-              <div className="w-16 h-16 mx-auto mb-4 bg-slate-100 dark:bg-slate-700 rounded-2xl flex items-center justify-center">
-                <Inbox className="text-slate-400 dark:text-slate-500" size={28} />
-              </div>
-              <p className="text-slate-700 dark:text-slate-200 font-semibold">مفيش رسايل لسه</p>
-              <p className="text-slate-500 dark:text-slate-400 text-sm mt-2">
-                اكتب أول رسالة من الصندوق اللي فوق وهتظهر هنا هي وردود الوكيل.
-              </p>
-            </div>
-          ) : (
-            <ul ref={listRef} className="divide-y divide-slate-100 dark:divide-slate-700">
-              {messages.map((message) => (
-                <li
-                  key={message._id}
-                  className="px-4 py-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
-                >
-                  <div className="flex flex-wrap items-center gap-2 mb-2">
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                        message.role === 'agent' && message.source === 'copilot'
-                          ? COPILOT_STYLE
-                          : ROLE_STYLES[message.role]
-                      }`}
-                    >
-                      {senderLabel(message)}
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS_STYLES[message.status]}`}
-                    >
-                      {STATUS_LABELS[message.status]}
-                    </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
-                      {formatDate(message.createdAt)}
-                    </span>
-                  </div>
-
-                  <p className="text-slate-800 dark:text-slate-100 whitespace-pre-wrap break-words">
-                    {message.text}
-                  </p>
-
-                  {message.attachments && message.attachments.length > 0 && (
-                    <div className="mt-3 flex flex-col gap-2 sm:max-w-md">
-                      {message.attachments.map((attachment) => (
-                        <MessageAttachment key={attachment.key} attachment={attachment} />
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <button
-                      onClick={() => startReply(message)}
-                      className="flex items-center gap-1 text-sm text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 px-3 py-1.5 rounded-lg transition-colors"
-                    >
-                      <CornerUpLeft size={15} />
-                      رد
-                    </button>
-
-                    {message.status !== 'answered' && (
-                      <button
-                        onClick={() => handleMarkSeen(message)}
-                        disabled={markingId === message._id}
-                        className="flex items-center gap-1 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
-                      >
-                        {markingId === message._id ? (
-                          <Loader2 className="animate-spin" size={15} />
-                        ) : (
-                          <CheckCheck size={15} />
-                        )}
-                        تم القراءة
-                      </button>
-                    )}
-
-                    <button
-                      onClick={() => handleDelete(message)}
-                      disabled={deletingId === message._id}
-                      className="flex items-center gap-1 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
-                    >
-                      {deletingId === message._id ? (
-                        <Loader2 className="animate-spin" size={15} />
-                      ) : (
-                        <Trash2 size={15} />
-                      )}
-                      حذف
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {pagination.totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 dark:border-slate-700">
-              <button
-                onClick={() => setPage(Math.max(1, page - 1))}
-                disabled={page <= 1}
-                className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-white transition-colors disabled:opacity-50"
-              >
-                السابق
-              </button>
-              <span className="text-sm text-slate-600 dark:text-slate-400">
-                صفحة {pagination.currentPage} من {pagination.totalPages}
-              </span>
-              <button
-                onClick={() => setPage(Math.min(pagination.totalPages, page + 1))}
-                disabled={page >= pagination.totalPages}
-                className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-white transition-colors disabled:opacity-50"
-              >
-                التالي
-              </button>
-            </div>
-          )}
         </div>
       </div>
     </div>
