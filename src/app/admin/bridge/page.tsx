@@ -16,6 +16,7 @@ import Pusher from 'pusher-js';
 import { useAdminAuth } from '../AdminGate';
 import { API_ROOT, getAdminPassword } from '@/lib/adminApi';
 import {
+  deleteAllBridgeMessages,
   deleteBridgeMessage,
   fetchBridgeMessages,
   markBridgeMessageSeen,
@@ -102,6 +103,7 @@ export default function AdminBridgePage() {
   const [sending, setSending] = useState(false);
   const [replyTo, setReplyTo] = useState<BridgeMessage | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [clearingAll, setClearingAll] = useState(false);
   const [markingId, setMarkingId] = useState<string | null>(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [live, setLive] = useState(false);
@@ -370,6 +372,26 @@ export default function AdminBridgePage() {
     }
   };
 
+  // حذف كل الرسايل: تأكيد أول، وبعد الحذف الليستة بتفضى في مكانها من غير reload.
+  const handleClearAll = async () => {
+    if (!window.confirm('هتحذف كل رسايل الجسر نهائيًا. متأكد؟')) return;
+
+    setClearingAll(true);
+    setListError('');
+    try {
+      const deleted = await deleteAllBridgeMessages();
+      setMessages([]);
+      setReplyTo(null);
+      setPagination({ ...emptyPagination });
+      setPage(1);
+      showToast(deleted > 0 ? `تم حذف كل الرسايل (${deleted})` : 'مفيش رسايل تتحذف');
+    } catch (error) {
+      setListError(error instanceof Error ? error.message : 'فشل حذف الرسايل');
+    } finally {
+      setClearingAll(false);
+    }
+  };
+
   const startReply = (message: BridgeMessage) => {
     setReplyTo(message);
     textareaRef.current?.focus();
@@ -409,6 +431,14 @@ export default function AdminBridgePage() {
             >
               <RefreshCw size={16} />
               تحديث
+            </button>
+            <button
+              onClick={handleClearAll}
+              disabled={clearingAll}
+              className="flex items-center gap-2 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/40 text-red-600 dark:text-red-400 px-4 py-2 rounded-xl transition-colors disabled:opacity-60"
+            >
+              {clearingAll ? <Loader2 className="animate-spin" size={16} /> : <Trash2 size={16} />}
+              حذف الكل
             </button>
             <button
               onClick={() => setAutoRefresh((value) => !value)}

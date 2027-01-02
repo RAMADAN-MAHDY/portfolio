@@ -90,6 +90,16 @@ export async function markBridgeMessageSeen(id: string): Promise<BridgeMessage> 
   return data.bridgeMessage;
 }
 
+// حذف كل رسايل الجسر. بيرجّع عدد الرسايل اللي اتمسحت.
+export async function deleteAllBridgeMessages(): Promise<number> {
+  const response = await adminFetch(`${API_ROOT}/bridge/messages`, {
+    method: 'DELETE',
+  });
+
+  const data = await readJson<{ message: string; deletedCount: number }>(response);
+  return data.deletedCount;
+}
+
 // حذف رسالة واحدة (تنضيف رسايل تجريبية أو رسالة اتبعتت بالغلط).
 export async function deleteBridgeMessage(id: string): Promise<void> {
   const response = await adminFetch(`${API_ROOT}/bridge/messages/${id}`, {
