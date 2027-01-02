@@ -605,6 +605,10 @@ export default function AdminBridgePage() {
     }
   };
 
+  // الـAPI بيرجّع الأحدث الأول، والشات لازم يعرض الأقدم فوق والأحدث تحت،
+  // عشان النزول لآخر الرسايل يبقى نزول على الأحدث فعلاً.
+  const orderedMessages = [...messages].reverse();
+
   const startReply = (message: BridgeMessage) => {
     setReplyTo(message);
     textareaRef.current?.focus();
@@ -731,7 +735,7 @@ export default function AdminBridgePage() {
             </div>
           ) : (
             <ul className="flex flex-col gap-2">
-              {messages.map((message) => {
+              {orderedMessages.map((message) => {
                 const isMine = message.role === 'me';
                 const isCopilot = message.role === 'agent' && message.source === 'copilot';
 
