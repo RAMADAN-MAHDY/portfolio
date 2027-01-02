@@ -305,6 +305,17 @@ export default function AdminBridgePage() {
     };
   }, []);
 
+  // Enter لوحده = إرسال، Shift+Enter = سطر جديد.
+  // على الموبايل (كيبورد لمسي) الإرسال يفضل بالزرار والـEnter ينزل سطر عادي.
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key !== 'Enter' || event.shiftKey) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches) return;
+
+    event.preventDefault();
+    if (!text.trim() || sending) return;
+    void handleSend();
+  };
+
   const handleSend = async () => {
     const value = text.trim();
     if (!value || sending) return;
@@ -491,6 +502,7 @@ export default function AdminBridgePage() {
             ref={textareaRef}
             value={text}
             onChange={(event) => setText(event.target.value)}
+            onKeyDown={handleKeyDown}
             rows={4}
             maxLength={MAX_TEXT_LENGTH}
             placeholder={replyTo ? 'اكتب ردك على الرسالة دي…' : 'اكتب رسالة للوكيل…'}
