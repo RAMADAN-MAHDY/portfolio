@@ -44,7 +44,9 @@ const MAX_TEXT_LENGTH = 20000;
 // نفس حدود السيرفر بالظبط: الفحص هنا عشان المستخدم يعرف المشكلة قبل الرفع،
 // والسيرفر بيفحص تاني لأنه هو صاحب القرار الأخير.
 const MAX_ATTACHMENTS = 5;
-const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+// الملف بيعدّي على السيرفر دلوقتي (مش من المتصفح لـR2 مباشرة)، وVercel بيرفض
+// أي طلب أكبر من 4.5 ميجا — فالسقف هنا 4 ميجا زي السيرفر بالظبط.
+const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
 const ALLOWED_ATTACHMENT_TYPES = new Set([
   'image/jpeg',
   'image/png',
@@ -513,7 +515,7 @@ export default function AdminBridgePage() {
           continue;
         }
         if (file.size > MAX_ATTACHMENT_BYTES) {
-          setListError(`الملف أكبر من ${formatBytes(MAX_ATTACHMENT_BYTES)}: ${file.name}`);
+          setListError(`الملف أكبر من ${formatBytes(MAX_ATTACHMENT_BYTES)} (سقف الرفع من الصفحة): ${file.name}`);
           continue;
         }
 

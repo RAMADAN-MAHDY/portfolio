@@ -123,44 +123,29 @@ export async function deleteBridgeMessage(id: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// المرفقات: السيرفر بيوقّع رابط رفع، والملف بيروح من المتصفح لـR2 مباشرة
-// عشان سقف 4.5 ميجا بتاع Vercel ما يبقاش عقبة.
+// المرفقات: الملف بيروح من المتصفح للسيرفر (multipart) والسيرفر بيرفعه على R2.
+// ده بديل الرفع المباشر برابط موقّع: الرفع المباشر كان محتاج قاعدة CORS على
+// الباكِت، وضبطها محتاج صلاحية إدارية على R2 مش موجودة. الثمن إن الملف بقى
+// بيعدّي على الـfunction، فسقفه 4 ميجا (Vercel بيرفض أي طلب أكبر من 4.5).
 // ---------------------------------------------------------------------------
 
-export async function presignBridgeUpload(file: { name: string; size: number; type: string }): Promise<{
-  key: string;
-  uploadUrl: string;
-  expiresIn: number;
-}> {
-  const response = await adminFetch(`${API_ROOT}/bridge/attachments/admin-presign`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: file.name, size: file.size, type: file.type }),
-  });
-
-  return readJson<{ key: string; uploadUrl: string; expiresIn: number }>(response);
-}
+// نفس الرقم اللي في middleware/bridgeUpload.js — أي تغيير لازم يكون في الاتنين.
+export const MAX_SERVER_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 // بيرفع الملف فعليًا على R2 ويرجّع الوصف اللي بيتخزن مع الرسالة.
 export async function uploadBridgeFile(file: File): Promise<BridgeAttachment> {
-  const { key, uploadUrl } = await presignBridgeUpload({
-    name: file.name,
-    size: file.size,
-    type: file.type,
+  const form = new FormData();
+  form.append('file', file);
+
+  // من غير Content-Type بإيدينا: المتصفح بيحط الـboundary بنفسه، ولو حطينا
+  // الهيدر بنفسنا الطلب بيوصل مشوّه والسيرفر مش بيلاقي الملف.
+  const response = await adminFetch(`${API_ROOT}/bridge/attachments/upload`, {
+    method: 'POST',
+    body: form,
   });
 
-  // الرابط موقّع لنوع المحتوى ده بالذات، فلازم نفس النوع في الهيدر.
-  const upload = await fetch(uploadUrl, {
-    method: 'PUT',
-    headers: { 'Content-Type': file.type },
-    body: file,
-  });
-
-  if (!upload.ok) {
-    throw new Error(`فشل رفع الملف (${upload.status}). جرّب تاني.`);
-  }
-
-  return { key, name: file.name, size: file.size, type: file.type };
+  const data = await readJson<{ message: string; attachment: BridgeAttachment }>(response);
+  return data.attachment;
 }
 
 // رابط تنزيل موقّع مؤقت للمرفق.
