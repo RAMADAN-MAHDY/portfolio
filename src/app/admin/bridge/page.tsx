@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import {
+  Check,
   CheckCheck,
+  Copy,
   CornerUpLeft,
   Download,
   FileText,
@@ -240,6 +242,35 @@ export default function AdminBridgePage() {
     setToast(value);
     window.setTimeout(() => setToast(''), 3000);
   }, []);
+
+  // الرسالة اللي اتنسخ نصها دلوقتي — بنعرض عليها علامة ✓ لثانيتين.
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // نسخ نص الرسالة للحافظة. navigator.clipboard محتاج سياق آمن (https أو localhost)،
+  // وفيه fallback بسيط عشان يشتغل على أي متصفح أو على الشبكة المحلية.
+  const handleCopy = async (message: BridgeMessage) => {
+    const value = message.text || '';
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(value);
+      } else {
+        const helper = document.createElement('textarea');
+        helper.value = value;
+        helper.setAttribute('readonly', '');
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+        document.execCommand('copy');
+        document.body.removeChild(helper);
+      }
+
+      setCopiedId(message._id);
+      window.setTimeout(() => setCopiedId((current) => (current === message._id ? null : current)), 2000);
+    } catch {
+      setListError('مش قادر أنسخ النص. جرّب تاني.');
+    }
+  };
 
   // بننزل لآخر الرسايل (تحت) — زي أي شات.
   const scrollToBottom = useCallback((behavior: ScrollBehavior = 'auto') => {
@@ -785,6 +816,16 @@ export default function AdminBridgePage() {
                     )}
 
                     <div className="mt-1 flex items-center gap-1 px-1">
+                      <button
+                        onClick={() => handleCopy(message)}
+                        className="flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-[11px] text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                        title="نسخ نص الرسالة"
+                        aria-label="نسخ نص الرسالة"
+                      >
+                        {copiedId === message._id ? <Check size={12} /> : <Copy size={12} />}
+                        {copiedId === message._id ? 'اتنسخت' : 'نسخ'}
+                      </button>
+
                       <button
                         onClick={() => startReply(message)}
                         className="flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-[11px] text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20"
