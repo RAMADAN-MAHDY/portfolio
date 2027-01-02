@@ -845,7 +845,7 @@ export default function AdminBridgePage() {
         </div>
 
         {/* مربع الكتابة: ثابت تحت، والزرارين جواه */}
-        <div className="shrink-0 border-t border-slate-200 bg-white px-2 pb-2 pt-2 dark:border-slate-700 dark:bg-slate-800">
+        <div className="shrink-0 border-t border-slate-200 bg-white px-2 pb-16 pt-2 dark:border-slate-700 dark:bg-slate-800 md:pb-2">
           {replyTo && (
             <div className="mb-2 flex items-start justify-between gap-2 rounded-xl bg-blue-50 px-3 py-1.5 dark:bg-blue-900/20">
               <div className="text-xs text-blue-800 dark:text-blue-300">
